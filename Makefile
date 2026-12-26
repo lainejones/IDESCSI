@@ -1,0 +1,62 @@
+# IDESCSI - a scsi.device for the motherboard IDE port.
+# Build under WSL with amiga-gcc:  PATH=/opt/amiga/bin:$PATH make
+#   make                A4000 build  (port at $DD2020)
+#   make TRACE=1        A4000, says what it does at boot on the debug serial port -> out/trace/
+#   make BOARD=GAYLE    A600/A1200   (port at $DA2000, or a TF1230/TF1232's at $DA4000 if a drive answers there) -> out/gayle/
+#   ... NOWRITE=1       the same, every write dropped -> out/nowrite/
+CC      = m68k-amigaos-gcc
+CFLAGS  = -Os -noixemul -Wall -Wno-pointer-sign -fomit-frame-pointer
+BOARD  ?= A4000
+ifeq ($(BOARD),GAYLE)
+OUT     = out/gayle
+CFLAGS += -DIDE_TF
+ifdef NOWRITE
+OUT     = out/nowrite
+CFLAGS += -DIDE_NOWRITE
+ifdef TRACE
+OUT     = out/nwtrace
+CFLAGS += -DIDESCSI_TRACE -DIDESCSI_TRACE_IO
+endif
+endif
+else ifdef TRACE
+OUT     = out/trace
+CFLAGS += -DIDESCSI_TRACE
+else
+OUT     = out
+endif
+DEVSRC  = dev/start.S dev/peek.S dev/device.c dev/ata.c
+DEVHDR  = dev/idescsi.h dev/look.h dev/rdbmountcore.h
+
+all: $(OUT)/scsi.device $(OUT)/ideprobe $(OUT)/loader.hunk $(OUT)/ideinfo $(OUT)/cddump $(OUT)/idespeed
+
+# the ROM module's loader (PC-relative); tools/mkrom.py puts it and the packed driver into a ROM
+$(OUT)/loader.hunk: rom/loader.S
+	@mkdir -p $(OUT)
+	$(CC) -m68000 -nostartfiles -nostdlib -s -o $@ rom/loader.S
+
+# 68020: both boards the first builds are for have one (an A600 build comes later).
+# -m68060: integer code that a 68020-68040 runs as well. At boot nobody emulates what a 68060
+# lacks: a division by a constant became a 64 bit MULU.L and crashed an A4000 with an empty port.
+$(OUT)/scsi.device: $(DEVSRC) $(DEVHDR)
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -m68060 -DIDESCSI_DEVICE -DIDE_BASE=BASE_$(BOARD) -ffreestanding -fno-builtin -nostartfiles -nostdlib -s -o $@ $(DEVSRC) -lgcc
+
+$(OUT)/ideprobe: tools/ideprobe.c dev/peek.S $(DEVHDR)
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -m68000 -s -o $@ tools/ideprobe.c dev/peek.S
+
+# test aids: what a unit is (read-only); the boot nodes' ConfigDevs
+$(OUT)/ideinfo: tools/ideinfo.c
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -m68000 -s -o $@ $<
+
+$(OUT)/idespeed: tools/idespeed.c $(DEVHDR)
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -m68000 -s -o $@ $<
+
+$(OUT)/cddump: tools/cddump.c
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -m68000 -s -o $@ $<
+
+clean:
+	rm -rf out
