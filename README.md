@@ -9,6 +9,17 @@ A600/A1200 Gayle port has the same register layout and is a build option.
 48.8, December 2026. Runs in the ROM of a real A4000 (68060; also from 3.1 in OpenKick test images) and of a real A1200 with a
 TF1230/TF1232, whose IDE port it finds by itself, and in WinUAE.
 
+On that A1200 (24 December 2026) it takes the place of `ehide.device`, the driver that comes with the card: Workbench starts
+from the TF1232's port with nothing else loaded.
+
+| A1200, TF1232 IDE port | Raw reads |
+|---|---|
+| IDESCSI | 5.6 MB/s |
+| `ehide.device` | 2.4 MB/s |
+
+Ours was measured under Kickstart 3.1, `ehide.device` under 3.2.3, so the conditions are not quite the same. 41 MB in 8 files
+written through IDESCSI on three partitions read back equal through `ehide.device`. Write speed is not measured yet.
+
 What is there: the port scan, ATA disks (CHS, LBA, LBA48, READ/WRITE MULTIPLE), ATAPI devices, `CMD_READ`/`CMD_WRITE`, TD64, NSD,
 `HD_SCSICMD`, `TD_GETGEOMETRY`, disk-change interrupts for ATAPI, the drive's interrupt on the A4000, the ROM module with boot-time
 RDB mounting (file systems from the RDB included).
