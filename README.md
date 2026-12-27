@@ -12,13 +12,21 @@ TF1230/TF1232, whose IDE port it finds by itself, and in WinUAE.
 On that A1200 (24 December 2026) it takes the place of `ehide.device`, the driver that comes with the card: Workbench starts
 from the TF1232's port with nothing else loaded.
 
-| A1200, TF1232 IDE port | Raw reads |
-|---|---|
-| IDESCSI | 5.6 MB/s |
-| `ehide.device` | 2.4 MB/s |
+Both drivers on that machine (68030, 27 December 2026), reading the same 16 MB in pieces of 64 KB, 4 MB in pieces of 4 KB:
 
-Ours was measured under Kickstart 3.1, `ehide.device` under 3.2.3, so the conditions are not quite the same. 41 MB in 8 files
-written through IDESCSI on three partitions read back equal through `ehide.device`. Write speed is not measured yet.
+| A1200, TF1232 IDE port | Kickstart 3.1, 64 KB | 4 KB | Kickstart 3.2.3, 64 KB | 4 KB |
+|---|---|---|---|---|
+| IDESCSI | 5.6 MB/s | 3.2 MB/s | 4.9 MB/s | 2.6 MB/s |
+| `ehide.device` 1.2 | 3.0 MB/s | 2.1 MB/s | 2.4 MB/s | 1.7 MB/s |
+
+Under 3.2.3 more programs run in the background; at a higher priority it is 5.2 and 2.5 MB/s there. IDESCSI was 48.7 from the ROM
+under 3.1, and 48.8 loaded beside `ehide.device` under 3.2.3 in a build that cannot write. Kickstart 3.1 is an OpenKick test image.
+
+41 MB in 8 files written through IDESCSI on three partitions read back equal through `ehide.device`. Write speed is not
+measured yet.
+
+Do not use both drivers on the port at the same time: seen once, after IDESCSI had read from the drive nothing came through
+`ehide.device` any more until a restart.
 
 What is there: the port scan, ATA disks (CHS, LBA, LBA48, READ/WRITE MULTIPLE), ATAPI devices, `CMD_READ`/`CMD_WRITE`, TD64, NSD,
 `HD_SCSICMD`, `TD_GETGEOMETRY`, disk-change interrupts for ATAPI, the drive's interrupt on the A4000, the ROM module with boot-time
@@ -107,8 +115,9 @@ change.
 ## Licence
 
 GPL-3.0-only. The ATA/ATAPI code and the request layer come from
-DataFlyerSCSI; the partition mounter, the ROM loader and the packer from
-GVPSCSI. No Commodore or Hyperion code is in it, and no ROM images.
+[DataFlyerSCSI](https://github.com/lainejones/DataFlyerSCSI); the partition
+mounter, the ROM loader and the packer from
+[GVPSCSI](https://github.com/lainejones/GVPSCSI). No Commodore or Hyperion code is in it, and no ROM images.
 
 ## Where the knowledge comes from
 
