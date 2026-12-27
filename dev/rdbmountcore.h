@@ -1,4 +1,5 @@
 /* rdbmountcore.h - device-agnostic RDB partition mounter (DFMount core).
+ * Part of IDESCSI. GPL-3.0-only, see LICENSE.
  * A copy of DataFlyerSCSI's tools/rdbmountcore.h (same author); here it also
  * runs from the board ROM at boot, with DOSBase NULL.
  * Reads the RigidDiskBlock chain from <device>/<unit>, MakeDosNode()s each

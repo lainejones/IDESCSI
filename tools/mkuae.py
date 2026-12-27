@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""mkuae.py - the WinUAE test configs for IDESCSI, made from an A4000 config.
+"""mkuae.py - the WinUAE test configs for IDESCSI, made from an A4000 config. GPL-3.0-only, see LICENSE.
+The paths below are those of the author's PC: change them.
 
 Writes "IDESCSI none", "IDESCSI disk" and "IDESCSI cd" into WinUAE's
 Configurations folder: an A4000 with KS 3.2.3 whose scsi.device is hidden

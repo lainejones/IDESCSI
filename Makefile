@@ -3,6 +3,7 @@
 #   make                A4000 build  (port at $DD2020)
 #   make TRACE=1        A4000, says what it does at boot on the debug serial port -> out/trace/
 #   make BOARD=GAYLE    A600/A1200   (port at $DA2000, or a TF1230/TF1232's at $DA4000 if a drive answers there) -> out/gayle/
+#   ... SMALL=1         the same without statistics and the tools' commands, for a 3.1 ROM -> .../small/
 #   ... NOWRITE=1       the same, every write dropped -> out/nowrite/
 CC      = m68k-amigaos-gcc
 CFLAGS  = -Os -noixemul -Wall -Wno-pointer-sign -fomit-frame-pointer
@@ -24,15 +25,23 @@ CFLAGS += -DIDESCSI_TRACE
 else
 OUT     = out
 endif
+ifdef SMALL
+OUT    := $(OUT)/small
+CFLAGS += -DIDE_SMALL
+endif
 DEVSRC  = dev/start.S dev/peek.S dev/device.c dev/ata.c
 DEVHDR  = dev/idescsi.h dev/look.h dev/rdbmountcore.h
 
-all: $(OUT)/scsi.device $(OUT)/ideprobe $(OUT)/loader.hunk $(OUT)/ideinfo $(OUT)/cddump $(OUT)/idespeed
+all: $(OUT)/scsi.device $(OUT)/ideprobe $(OUT)/loader.hunk $(OUT)/small.hunk $(OUT)/ideinfo $(OUT)/cddump $(OUT)/idespeed
 
 # the ROM module's loader (PC-relative); tools/mkrom.py puts it and the packed driver into a ROM
 $(OUT)/loader.hunk: rom/loader.S
 	@mkdir -p $(OUT)
 	$(CC) -m68000 -nostartfiles -nostdlib -s -o $@ rom/loader.S
+
+$(OUT)/small.hunk: rom/small.S
+	@mkdir -p $(OUT)
+	$(CC) -m68000 -nostartfiles -nostdlib -s -o $@ rom/small.S
 
 # 68020: both boards the first builds are for have one (an A600 build comes later).
 # -m68060: integer code that a 68020-68040 runs as well. At boot nobody emulates what a 68060

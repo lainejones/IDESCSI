@@ -14,8 +14,11 @@
  *     the values move with the test. Lines pulled up or down by a terminator
  *     plug or the board stay put, the others still move.
  *   - A bus pulled to one fixed value on every line reads the same in all
- *     twelve reads. $FF, or a value with bit 7 clear, is not a drive (a busy
+ *     twelve reads. A value with bit 7 clear is not a drive (a busy
  *     drive has bit 7 set; a ready one never has status = error = cylinder).
+ *
+ *   - A status of $FF all four times is no drive, whatever the others say:
+ *     pulled-up lines, not a busy drive.
  *
  * What is left: all twelve reads the same, bit 7 set, not $FF. That is a
  * drive that answers every register with its busy status - or a bus pulled
@@ -62,9 +65,10 @@ static __attribute__((unused)) UBYTE ide_look(volatile UBYTE *base, int drive, s
     r->devhead = *dh;
     if (moved[0] && moved[1] && moved[2])
         r->verdict = LOOK_FLOAT;
+    else if (!moved[0] && r->v[0][0] == 0xff)
+        r->verdict = LOOK_CONST;        /* Copperline's empty ports: status $FF, the rest 0 */
     else if (!moved[0] && !moved[1] && !moved[2] &&
-             r->v[0][0] == r->v[1][0] && r->v[0][0] == r->v[2][0] &&
-             (r->v[0][0] == 0xff || !(r->v[0][0] & 0x80)))
+             r->v[0][0] == r->v[1][0] && r->v[0][0] == r->v[2][0] && !(r->v[0][0] & 0x80))
         r->verdict = LOOK_CONST;
     else if (!moved[0] && (r->v[0][0] & 0x80))
         r->verdict = LOOK_BUSY;

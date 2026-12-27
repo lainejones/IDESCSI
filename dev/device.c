@@ -51,7 +51,9 @@ static struct SignalSemaphore openlock;
 static UBYTE sense_buf[32];
 static struct IDEUnit diag_unit;     /* DIAG_UNIT: no drive behind it */
 UBYTE rom_boot;
+#ifndef IDE_SMALL
 struct ISStats stats;
+#endif
 
 /* ---- small libc --------------------------------------------------------- */
 
@@ -91,7 +93,7 @@ ULONG is_pause(ULONG spins)
     sleep_tr->tr_time.tv_secs = 0;
     sleep_tr->tr_time.tv_micro = SLEEP_US;
     DoIO((struct IORequest *)sleep_tr);
-    stats.sleeps++;
+    COUNT(stats.sleeps++);
     return SLEEP_POLLS;
 }
 
@@ -191,10 +193,12 @@ static void reply(struct IOStdReq *io)
 
 static void count_size(ULONG len)
 {
+#ifndef IDE_SMALL
     static const ULONG lim[7] = { 512, 2048, 8192, 32768, 65536, 131072, 524288 };
     int i = 0;
     while (i < 7 && len > lim[i]) i++;
-    stats.size[i]++;
+    COUNT(stats.size[i]++);
+#endif
 }
 
 static void fire_change(struct IDEUnit *un);
@@ -240,7 +244,7 @@ static void rw(struct IOStdReq *io, int out, int is64)
     ULONG bs, lba, nblk;
     UBYTE *data = io->io_Data;
 
-    if (out) { stats.writes++; stats.wbytes += len; } else { stats.reads++; stats.rbytes += len; }
+    if (out) { COUNT(stats.writes++); COUNT(stats.wbytes += len); } else { COUNT(stats.reads++); COUNT(stats.rbytes += len); }
     count_size(len);
     io->io_Actual = 0;
     if (!un->bsize) unit_probe(un);
@@ -492,6 +496,7 @@ static void perform(struct IOStdReq *io)
     case TD_PROTSTATUS:     io->io_Actual = un->wp; break;
     case TD_GETDRIVETYPE:   io->io_Actual = DRIVE3_5; break;
     case TD_GETNUMTRACKS:   io->io_Actual = un->blocks / 32; break;
+#ifndef IDE_SMALL
     case IS_DIAG:
         if (io->io_Data && io->io_Length >= sizeof(diag)) {
             memcpy(io->io_Data, &diag, sizeof(diag));
@@ -517,6 +522,7 @@ static void perform(struct IOStdReq *io)
         }
         memset(&stats, 0, sizeof(stats));
         break;
+#endif
     default:                io->io_Error = IOERR_NOCMD; break;
     }
     reply(io);
@@ -890,26 +896,26 @@ static void rom_mount(void)
     /* the left mouse button held at power-on (CIA-A PRA bit 6, low): not
      * this time. The port is not touched and nothing is mounted; the device
      * is there, and the first open scans the port as usual. */
-    if (!(CIA_PRA & 0x40)) { bootinfo.step = 9; return; }
+    if (!(CIA_PRA & 0x40)) { COUNT(bootinfo.step = 9); return; }
     rom_boot = 1;
-    bootinfo.step = 1;
+    COUNT(bootinfo.step = 1);
     TRACE("mount: start task", 0);
     if (!start_task()) return;
-    bootinfo.step = 2;
+    COUNT(bootinfo.step = 2);
     TRACE("mount: task runs", 0);
     if (!(ExpansionBase = (struct ExpansionBase *)OpenLibrary((STRPTR)"expansion.library", 36))) return;
-    bootinfo.step = 3;
+    COUNT(bootinfo.step = 3);
     TRACE("mount: expansion", ExpansionBase);
     for (k = 0; k < 2; k++) {
         LONG r;
         if (!ide_unit[k].present || ide_unit[k].atapi) continue;
         rom_rdbflags = 0;
         r = rm_mount_unit(SysBase, NULL, ExpansionBase, is_devname, k, FALSE, NULL);
-        bootinfo.rdb[k] = r;
+        COUNT(bootinfo.rdb[k] = r);
         if (r > 0) bootinfo.mounted += r;
         if (rom_rdbflags & 1) break;                /* RDBFF_LAST: no disk after this one */
     }
-    bootinfo.step = 4;
+    COUNT(bootinfo.step = 4);
     TRACE("mount: partitions", bootinfo.mounted);
     if (!bootinfo.mounted) {                    /* no boot nodes, so no ConfigDev for them: low memory is scarce */
         CloseLibrary((struct Library *)ExpansionBase);
@@ -933,13 +939,13 @@ static void rom_mount(void)
         int i, same = nm && (nm[0] == 11 || nm[0] == 12);     /* MakeDosNode's copy counts the NUL */
         for (i = 0; same && i < 11; i++) if (nm[1 + i] != is_devname[i]) same = 0;
         if (!same) continue;
-        if (!bootinfo.node_type) bootinfo.node_type = bn->bn_Node.ln_Type | 0x100;
+        COUNT(if (!bootinfo.node_type) bootinfo.node_type = bn->bn_Node.ln_Type | 0x100);
         bn->bn_Node.ln_Type = NT_BOOTNODE;
         bn->bn_Node.ln_Name = (char *)cd;
-        bootinfo.nodes++;
+        COUNT(bootinfo.nodes++);
     }
     Permit();
-    bootinfo.step = 5;
+    COUNT(bootinfo.step = 5);
     CloseLibrary((struct Library *)ExpansionBase);
 }
 
@@ -967,7 +973,7 @@ struct Device *dev_init(REG(d0, BPTR seg))
     dev->dd_Library.lib_Node.ln_Name = (char *)is_devname;
     dev->dd_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     dev->dd_Library.lib_Version = 48;
-    dev->dd_Library.lib_Revision = 8;
+    dev->dd_Library.lib_Revision = 9;
     dev->dd_Library.lib_IdString = (APTR)is_idstring;
     isdev = dev;
     AddDevice(dev);
@@ -982,7 +988,7 @@ struct Device *dev_init(REG(d0, BPTR seg))
             al->dd_Library.lib_Node.ln_Name = (char *)alias_name;
             al->dd_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
             al->dd_Library.lib_Version = 48;
-            al->dd_Library.lib_Revision = 8;
+            al->dd_Library.lib_Revision = 9;
             al->dd_Library.lib_IdString = (APTR)is_idstring;
             AddDevice(al);
         }

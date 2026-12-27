@@ -35,10 +35,14 @@ _is_devname:
 
     .globl  _is_idstring
 _is_idstring:
-    .ascii  "IDESCSI 48.8 (25.12.2026)"
+    .ascii  "IDESCSI 48.9 (27.12.2026)"
     .byte   13,10,0
-    .ascii  "$VER: scsi.device 48.8 (25.12.2026) IDESCSI 0.4, motherboard IDE"
+#ifndef IDE_SMALL
+    .ascii  "$VER: scsi.device 48.9 (27.12.2026) IDESCSI 0.4, motherboard IDE"
     .byte   0
+#else
+    .byte   0
+#endif
     .even
 
 | d0/a0 = segment list, a6 = ExecBase
@@ -73,6 +77,7 @@ _ide_out:
     .endr
     rts
 
+#ifndef IDE_SMALL
 | The same with long-word moves: two word cycles on a 16-bit port, half the
 | instructions. Not the default; IS_TUNE switches it on (tools/idespeed).
     .globl  _ide_in_l
@@ -93,6 +98,7 @@ _ide_out_l:
     .endr
     rts
 
+#endif
 | ---- the port's interrupt (INT2 server) ------------------------------------
 | a1 = struct ISIrq. Not ours unless bit 7 of the interrupt register is set
 | (reading it clears it); then the drive's status is read, which takes its

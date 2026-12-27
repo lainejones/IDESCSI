@@ -158,6 +158,13 @@ ULONG is_intserver(void);    /* start.S */
 
 extern struct ExecBase *SysBase;
 extern struct SignalSemaphore buslock;
+/* IDE_SMALL: the build for a ROM where room is short. No statistics, no IS_STATS, IS_TUNE, IS_DIAG, IS_BOOT for the tools */
+#ifdef IDE_SMALL
+#define COUNT(x) do { } while (0)
+#else
+#define COUNT(x) x
+#endif
+
 extern struct ISStats stats;
 extern struct ISDiag diag;
 extern struct ISTune tune;

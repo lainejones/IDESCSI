@@ -80,8 +80,8 @@ static ULONG irq_wait(int strict)
     if (lazy) IDE_CTL = CTL_NIEN;
     if (r < 0) return is_pause(SPIN_POLLS);         /* not the driver task: a look every 250 us */
     if (r == 2) return 1;
-    if (r == 1) { tune.wakes++; irq_missed = 0; return 180; }
-    tune.late++;
+    if (r == 1) { COUNT(tune.wakes++); irq_missed = 0; return 180; }
+    COUNT(tune.late++);
     if (!(IDE_CTL & ST_BSY) && ++irq_missed >= 3) { /* ready, and nothing came: not on this port */
         tune.irq = IRQ_OFF;
         tune.irqlost = 1;
@@ -101,18 +101,18 @@ static UBYTE wait_busy(ULONG t, int want)
     if (mode == IRQ_STRICT) used = irq_wait(1);
     if (mode < IRQ_ALWAYS) {
         for (k = 0; k < 256; k++)
-            if (!((s = IDE(I_STAT)) & ST_BSY)) { tune.spins += k; return s; }
-        tune.spins += 256;
+            if (!((s = IDE(I_STAT)) & ST_BSY)) { COUNT(tune.spins += k); return s; }
+        COUNT(tune.spins += 256);
     }
     while (used < t) {
-        if (!((s = IDE(I_STAT)) & ST_BSY)) { stats.polls += n; return s; }
+        if (!((s = IDE(I_STAT)) & ST_BSY)) { COUNT(stats.polls += n); return s; }
         if (mode) mode = tune.irq;                  /* irq_wait may have given up */
         if (mode >= IRQ_ALWAYS || (mode == IRQ_LAZY && n >= SPIN_POLLS)) used += irq_wait(0);
         else used += is_pause(n);                   /* spins ~1 ms, then sleeps 250 us at a time */
         n++;
     }
-    stats.polls += n;
-    stats.timeouts++;
+    COUNT(stats.polls += n);
+    COUNT(stats.timeouts++);
     return 0xff;
 }
 #define wait_ready(t) wait_busy(t, 0)
@@ -128,7 +128,7 @@ static UBYTE wait_data(ULONG t, int want)
     UBYTE s = wait_busy(t, want);
     ULONG n;
     for (n = 0; n < T_DRQ && s != 0xff && !(s & (ST_DRQ | ST_ERR | ST_DF)); n++) {
-        if (!n) stats.latedrq++;
+        if (!n) COUNT(stats.latedrq++);
         (void)CIA_PRA;
         s = wait_busy(t, 0);
     }
@@ -198,8 +198,13 @@ static void ata_fail(struct IDEUnit *un, UBYTE s, int out)
 static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int out)
 {
     ULONG done = 0, step = un->multi > 1 ? un->multi : 1;
+#ifdef IDE_SMALL
+#define get ide_in
+#define put ide_out
+#else
     void (*get)(APTR, volatile UBYTE *) = tune.xfer >= 1 ? ide_in_l : ide_in;
     void (*put)(const void *, volatile UBYTE *) = tune.xfer >= 2 ? ide_out_l : ide_out;
+#endif
     while (nblk) {
         ULONG n = nblk > 256 ? 256 : nblk, i;
         int ext = un->lba48 && lba + n > 0x0fffffff;
@@ -235,7 +240,7 @@ static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int
             ULONG k = n - i < step ? n - i : step;
             s = wait_data(T_BUSY, !(out && !i));   /* a write's first block: no interrupt */
             if (s == 0xff || (s & (ST_ERR | ST_DF)) || !(s & ST_DRQ)) { ata_fail(un, s, out); return done; }
-            tune.blocks++;
+            COUNT(tune.blocks++);
             i += k;
             do {
                 if (out) put(buf, ide_base); else get(buf, ide_base);
@@ -273,6 +278,7 @@ static void set_multi(struct IDEUnit *un, ULONG n)
 }
 
 /* IS_TUNE: set (t->set) and report how sectors are moved; the counters start again */
+#ifndef IDE_SMALL
 void ide_tune(struct ISTune *t)
 {
     int k;
@@ -293,6 +299,7 @@ void ide_tune(struct ISTune *t)
     tune.spins = tune.blocks = tune.wakes = tune.late = 0;
     ReleaseSemaphore(&buslock);
 }
+#endif
 
 /* FLUSH CACHE (EXT), when IDENTIFY says the drive has it. 1 = done or
  * nothing to do; 0 = the cache did not reach the disk (a time-out, a device
@@ -448,13 +455,13 @@ static UBYTE atapi_wait(ULONG *left)
     for (;;) {
         s = IDE(I_STAT);
         if (!(s & ST_BSY) && ((s & (ST_DRQ | ST_ERR)) || (IDE(I_COUNT) & 3) == 3)) {
-            stats.polls += n;
+            COUNT(stats.polls += n);
             return s;
         }
         mode = mine() ? tune.irq : IRQ_OFF;
         used = mode >= IRQ_ALWAYS || (mode == IRQ_LAZY && n >= SPIN_POLLS) ? irq_wait(0) : is_pause(n);
         n++;
-        if (used >= *left) { *left = 0; stats.polls += n; stats.timeouts++; return 0xff; }
+        if (used >= *left) { *left = 0; COUNT(stats.polls += n); COUNT(stats.timeouts++); return 0xff; }
         *left -= used;
     }
 }
@@ -548,7 +555,7 @@ int ide_cmd(struct IDEUnit *un, const UBYTE *cdb, int cdblen, UBYTE *data, ULONG
 {
     int st;
     ObtainSemaphore(&buslock);
-    stats.cmds++;
+    COUNT(stats.cmds++);
     st = un->atapi ? atapi_cmd(un, cdb, cdblen, data, len, out, actual) : ata_scsi(un, cdb, data, len, out, actual);
     ReleaseSemaphore(&buslock);
     return st;
