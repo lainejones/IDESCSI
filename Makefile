@@ -4,6 +4,7 @@
 #   make TRACE=1        A4000, says what it does at boot on the debug serial port -> out/trace/
 #   make BOARD=GAYLE    A600/A1200   (port at $DA2000, or a TF1230/TF1232's at $DA4000 if a drive answers there) -> out/gayle/
 #   ... SMALL=1         the same without statistics and the tools' commands, for a 3.1 ROM -> .../small/
+#   ... CPU=68000       the same for every processor from the 68000 on -> .../68000/
 #   ... NOWRITE=1       the same, every write dropped -> out/nowrite/
 CC      = m68k-amigaos-gcc
 CFLAGS  = -Os -noixemul -Wall -Wno-pointer-sign -fomit-frame-pointer
@@ -29,7 +30,16 @@ ifdef SMALL
 OUT    := $(OUT)/small
 CFLAGS += -DIDE_SMALL
 endif
-DEVSRC  = dev/start.S dev/peek.S dev/device.c dev/ata.c
+# CPU=68000: for an A600 as it was built. Runs on all of them, a little slower than the usual one
+ifeq ($(CPU),68000)
+OUT    := $(OUT)/68000
+CFLAGS += -DIDE_68000 -fno-ivopts -fno-auto-inc-dec
+DEVCPU  = -m68000
+MULDIV  = dev/muldiv.S
+else
+DEVCPU  = -m68060
+endif
+DEVSRC  = dev/start.S dev/peek.S dev/device.c dev/ata.c $(MULDIV)
 DEVHDR  = dev/idescsi.h dev/look.h dev/rdbmountcore.h
 
 all: $(OUT)/scsi.device $(OUT)/ideprobe $(OUT)/loader.hunk $(OUT)/small.hunk $(OUT)/ideinfo $(OUT)/cddump $(OUT)/idespeed
@@ -48,7 +58,7 @@ $(OUT)/small.hunk: rom/small.S
 # lacks: a division by a constant became a 64 bit MULU.L and crashed an A4000 with an empty port.
 $(OUT)/scsi.device: $(DEVSRC) $(DEVHDR)
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -m68060 -DIDESCSI_DEVICE -DIDE_BASE=BASE_$(BOARD) -ffreestanding -fno-builtin -nostartfiles -nostdlib -s -o $@ $(DEVSRC) -lgcc
+	$(CC) $(CFLAGS) $(DEVCPU) -DIDESCSI_DEVICE -DIDE_BASE=BASE_$(BOARD) -ffreestanding -fno-builtin -nostartfiles -nostdlib -s -o $@ $(DEVSRC) -lgcc
 
 $(OUT)/ideprobe: tools/ideprobe.c dev/peek.S $(DEVHDR)
 	@mkdir -p $(OUT)

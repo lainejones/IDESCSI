@@ -194,6 +194,15 @@ static void ata_fail(struct IDEUnit *un, UBYTE s, int out)
 
 /* ---- ATA: sectors of 512 bytes ------------------------------------------ */
 
+/* a sector from or to an odd address: a 68000 cannot move words there (and a 68020 takes twice as long) */
+static void odd_sector(UBYTE *buf, int out)
+{
+    static UWORD even[256];          /* under the bus lock */
+    if (out) memcpy(even, buf, 512);
+    if (out) ide_out(even, ide_base); else ide_in(even, ide_base);
+    if (!out) memcpy(buf, even, 512);
+}
+
 /* returns sectors moved; on a failure the sense is set */
 static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int out)
 {
@@ -243,7 +252,8 @@ static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int
             COUNT(tune.blocks++);
             i += k;
             do {
-                if (out) put(buf, ide_base); else get(buf, ide_base);
+                if ((ULONG)buf & 1) odd_sector(buf, out);
+                else if (out) put(buf, ide_base); else get(buf, ide_base);
                 buf += 512;
                 done++;
             } while (--k);
@@ -514,7 +524,10 @@ static int atapi_cmd(struct IDEUnit *un, const UBYTE *cdb, int cdblen, UBYTE *da
             /* the device wants data: only the caller's own bytes go - with
              * SCSIF_READ, or more than its buffer holds, the packet is aborted */
             if (!out || done > len || cnt > len - done) { atapi_reset(); bad = 1; break; }
-            while (cnt >= 512) { ide_out(data + done, ide_base); done += 512; cnt -= 512; }
+            while (cnt >= 512) {
+                if ((ULONG)(data + done) & 1) odd_sector(data + done, 1); else ide_out(data + done, ide_base);
+                done += 512; cnt -= 512;
+            }
             for (k = 0; k < cnt; k += 2) {
                 UWORD w = (UWORD)(data[done] << 8);
                 if (k + 1 < cnt) w |= data[done + 1];
@@ -533,7 +546,7 @@ static int atapi_cmd(struct IDEUnit *un, const UBYTE *cdb, int cdblen, UBYTE *da
         }
         /* whole sectors straight through; the rest (and what is past our buffer, dropped) a word at a time */
         while (cnt >= 512 && done + 512 <= len) {
-            ide_in(data + done, ide_base);
+            if ((ULONG)(data + done) & 1) odd_sector(data + done, 0); else ide_in(data + done, ide_base);
             done += 512;
             cnt -= 512;
         }
@@ -681,16 +694,34 @@ static int ide_probe(struct IDEUnit *un, struct ISProbe *p)
     return 1;
 }
 
+#ifdef IDE_68000
+/* exec's ReadGayle(): 0 = there is none (3.1's exec has it, 2.x does not) */
+static ULONG gayle(void)
+{
+    register ULONG d0 __asm("d0");
+    register struct ExecBase *a6 __asm("a6") = SysBase;
+    if (SysBase->LibNode.lib_Version < 39) return 1;
+    __asm volatile("jsr -816(%%a6)" : "=r"(d0) : "r"(a6) : "d1", "a0", "a1", "cc", "memory");
+    return d0;
+}
+#endif
+
 /* both drives, once, from the driver task */
 void ide_scan(void)
 {
     int k;
+    int there = 1;
     ObtainSemaphore(&buslock);
     memset(&diag, 0, sizeof(diag));
+#ifdef IDE_68000
+    /* An A500 or A2000 as it was built has no such port, and what is at these addresses nobody has promised: Gayle
+     * is asked for first. With a 68020 or better an accelerator may have a port without a Gayle: looked at as ever */
+    if (!(SysBase->AttnFlags & AFF_68020) && !gayle()) there = 0;
+#endif
 #ifdef IDE_TF
     /* The accelerator's port if a drive answers there, else the motherboard's.
      * One of the two: units 0 and 1 are the same drives at every start. */
-    {
+    if (SysBase->AttnFlags & AFF_68020) {            /* these cards have a 68030 */
         struct IDELook l;
         int i;
         ide_base = (volatile UBYTE *)BASE_TF1230;
@@ -722,6 +753,7 @@ void ide_scan(void)
         un->u.unit_MsgPort.mp_Flags = PA_IGNORE;
         IS_NEWLIST(&un->u.unit_MsgPort.mp_MsgList);
         IS_NEWLIST(&un->chgints);
+        if (!there) continue;
         un->present = (UBYTE)ide_probe(un, &diag.p[k]);
         /* At boot, a master that is not there gets one more look a quarter
          * of a second later: a drive that has just been powered up may not
@@ -735,6 +767,6 @@ void ide_scan(void)
     }
     TRACE("scan done", ide_unit[0].present | ide_unit[1].present << 1);
     /* leave the master selected, as after a reset */
-    IDE(I_DEV) = 0xa0;
+    if (there) IDE(I_DEV) = 0xa0;
     ReleaseSemaphore(&buslock);
 }

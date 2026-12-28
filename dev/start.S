@@ -35,10 +35,10 @@ _is_devname:
 
     .globl  _is_idstring
 _is_idstring:
-    .ascii  "IDESCSI 48.9 (27.12.2026)"
+    .ascii  "IDESCSI 48.10 (28.12.2026)"
     .byte   13,10,0
 #ifndef IDE_SMALL
-    .ascii  "$VER: scsi.device 48.9 (27.12.2026) IDESCSI 0.4, motherboard IDE"
+    .ascii  "$VER: scsi.device 48.10 (28.12.2026) IDESCSI 0.5, motherboard IDE"
     .byte   0
 #else
     .byte   0
@@ -55,16 +55,21 @@ Init:
 
 | ---- the data register ---------------------------------------------------
 | One 512-byte sector, a word at a time (a long write to the Gayle port froze
-| a real A1200; words work on every board).
+| a real A1200; words work on every board). The loop, 132 bytes, fits the
+| 256 bytes of a 68020's or 68030's cache. 256 instructions in a row do not:
+| from chip memory they took as long as the data (48.9: 1.5 MB/s on an A1200
+| as built).
 |
 | void ide_in(APTR p, volatile UBYTE *port)
     .globl  _ide_in
 _ide_in:
     move.l  4(sp),a0
     move.l  8(sp),a1
-    .rept   256
+    moveq   #3,d0
+1:  .rept   64
     move.w  (a1),(a0)+
     .endr
+    dbra    d0,1b
     rts
 
 | void ide_out(const void *p, volatile UBYTE *port)
@@ -72,9 +77,11 @@ _ide_in:
 _ide_out:
     move.l  4(sp),a0
     move.l  8(sp),a1
-    .rept   256
+    moveq   #3,d0
+1:  .rept   64
     move.w  (a0)+,(a1)
     .endr
+    dbra    d0,1b
     rts
 
 #ifndef IDE_SMALL

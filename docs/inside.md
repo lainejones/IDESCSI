@@ -55,3 +55,11 @@ stock ROM driver and does not open with this one in its place.
 The ROM tag says version 48, one above the ROM's 47, so that exec prefers
 this module when both are present. That is a development choice and may
 change.
+
+## 48.10 (28 December 2026)
+
+- The loop that moves a sector is 132 bytes long and stays in the cache of a 68020 or 68030. An A1200 as it was built (68EC020, no fast
+  RAM, emulated) reads 2,891 KB/s instead of 1,534.
+- `CPU=68000`: compiled for the 68000 with its own multiply and divide (`dev/muldiv.S`). On a 68000 or 68010 exec's `ReadGayle()` is asked
+  before the port is touched; the TF1230's port is looked for only with a 68020 or better.
+- Sectors to and from odd addresses go through a buffer: a 68000 cannot move words there.

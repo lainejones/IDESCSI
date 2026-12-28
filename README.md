@@ -20,9 +20,9 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 | Real A1200, 68030, on a TF1232's port | runs from the ROM in place of `ehide.device`; Workbench starts from it |
 | A1200's own port | in an emulator; not tried on a real machine |
 | CD drives | in WinUAE; not tried with a disc in a real drive |
-| A600 and other machines with a 68000 | no: it needs a 68020 |
+| A600 and other machines with a 68000 | `make BOARD=GAYLE SMALL=1 CPU=68000`; in an emulator (Copperline) so far, `flysuite` 120 PASS, 0 FAIL |
 
-Missing: starting from a CD, a 68000 build, the second port of four-unit adapters.
+Missing: starting from a CD, the second port of four-unit adapters.
 
 ## Speed
 

@@ -973,7 +973,7 @@ struct Device *dev_init(REG(d0, BPTR seg))
     dev->dd_Library.lib_Node.ln_Name = (char *)is_devname;
     dev->dd_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     dev->dd_Library.lib_Version = 48;
-    dev->dd_Library.lib_Revision = 9;
+    dev->dd_Library.lib_Revision = 10;
     dev->dd_Library.lib_IdString = (APTR)is_idstring;
     isdev = dev;
     AddDevice(dev);
@@ -988,7 +988,7 @@ struct Device *dev_init(REG(d0, BPTR seg))
             al->dd_Library.lib_Node.ln_Name = (char *)alias_name;
             al->dd_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
             al->dd_Library.lib_Version = 48;
-            al->dd_Library.lib_Revision = 9;
+            al->dd_Library.lib_Revision = 10;
             al->dd_Library.lib_IdString = (APTR)is_idstring;
             AddDevice(al);
         }
