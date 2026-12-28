@@ -65,7 +65,15 @@ GotTag:
         moveq   #0,d0               | no segment list: "from the ROM"
         sub.l   a0,a0
         jsr     (a1)
-        bra.s   InitDone
+        tst.l   d0
+        bne.s   InitDone
+1:      lsl.l   #2,d2                   | no port in this machine: the memory back
+        beq.s   InitFail
+        move.l  d2,a1
+        move.l  (a1),d2
+        move.l  -(a1),d0
+        jsr     _LVOFreeMem(a6)
+        bra.s   1b
 InitFail:
         moveq   #0,d0
 InitDone:

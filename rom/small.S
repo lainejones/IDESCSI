@@ -7,6 +7,7 @@
 | The table: distance from the place before in words, one byte each; 0 = 255 words on, nothing there.
         .text
         .set    _LVOAllocMem, -198
+        .set    _LVOFreeMem, -210
         .set    _LVOCacheClearU, -636
 | a6 = ExecBase
 Init:
@@ -40,7 +41,11 @@ Init:
         moveq   #0,d0                   | no segment list: "from the ROM"
         sub.l   a0,a0
         jsr     0(a2,d5.l)
-        bra.s   Done
+        tst.l   d0
+        bne.s   Done
+        move.l  a2,a1                   | no port in this machine: the memory back
+        move.l  d2,d0
+        jsr     _LVOFreeMem(a6)
 Fail:   moveq   #0,d0
 Done:   movem.l (sp)+,d2-d7/a2-a5
         rts

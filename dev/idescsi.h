@@ -184,6 +184,7 @@ int   is_sigwait(ULONG mask, ULONG us);   /* 1 = a signal of mask, 0 = the time 
 ULONG is_budget(UBYTE op);         /* how long a packet command may take, in CIA reads */
 
 /* ata.c */
+int ide_none(void);
 void ide_scan(void);
 void ide_tune(struct ISTune *t);
 void ide_irq_off(void);

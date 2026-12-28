@@ -704,6 +704,8 @@ static ULONG gayle(void)
     __asm volatile("jsr -816(%%a6)" : "=r"(d0) : "r"(a6) : "d1", "a0", "a1", "cc", "memory");
     return d0;
 }
+/* a machine that cannot have the port. With a 68020 or better an accelerator may bring one without a Gayle */
+int ide_none(void) { return !(SysBase->AttnFlags & AFF_68020) && !gayle(); }
 #endif
 
 /* both drives, once, from the driver task */
@@ -716,7 +718,7 @@ void ide_scan(void)
 #ifdef IDE_68000
     /* An A500 or A2000 as it was built has no such port, and what is at these addresses nobody has promised: Gayle
      * is asked for first. With a 68020 or better an accelerator may have a port without a Gayle: looked at as ever */
-    if (!(SysBase->AttnFlags & AFF_68020) && !gayle()) there = 0;
+    if (ide_none()) there = 0;
 #endif
 #ifdef IDE_TF
     /* The accelerator's port if a drive answers there, else the motherboard's.

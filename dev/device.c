@@ -956,6 +956,9 @@ struct Device *dev_init(REG(d0, BPTR seg))
 {
     struct Device *dev;
     SysBase = *(struct ExecBase **)4;
+#ifdef IDE_68000
+    if (!seg && ide_none()) return NULL;        /* the loader frees us: 35 KB count in an A500 */
+#endif
     dev = (struct Device *)MakeLibrary((APTR)vectors, NULL, NULL, sizeof(struct Device), 0);
     if (!dev) return NULL;
     TRACE("init, the last alert", SysBase->LastAlert[0]);

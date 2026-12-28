@@ -27,6 +27,8 @@ way, the driver scans the port, puts each RDB partition on the boot list and
 gives the boot nodes a ConfigDev and DiagArea like the ones the ROM's own
 driver makes; strap passes a hard-disk node without them over.
 
+In a machine that cannot have the port (the Gayle build in an A2000, say) the driver gives up at once and the loader frees the memory it was unpacked into.
+
 Kickstart 3.1 has less room for it: about 10,600 bytes. The small form (`mkrom.py small`, `rom/small.S`) joins the driver to one piece
 with its variables at the end, and packs that with a table of the places that hold an address, one byte for most of them. The loader
 then has no hunk file to read. `make SMALL=1` leaves out the counters behind `IS_STATS`, the commands `IS_STATS`, `IS_TUNE`, `IS_DIAG`
