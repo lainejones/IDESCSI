@@ -78,6 +78,7 @@ the first MB are equal for both drivers on every machine.
 | | IDESCSI | OpenKick | 8,295 KB/s | 3,761 KB/s | 217 ms |
 | A1200, 68030, TF1232 | `ehide.device` 1.2 | 3.2.3 | 2,698 KB/s | 1,891 KB/s | 313 ms |
 | | IDESCSI | OpenKick | 8,270 KB/s | 3,856 KB/s | 202 ms |
+| | IDESCSI, 3.2.3 image without `ehide.device` | 3.2.3 | 8,011 KB/s | 3,727 KB/s | 212 ms |
 | A2000, 68030, TF536 | `scsi.device` 47.4 | 3.2.3 | 3,004 KB/s | 1,355 KB/s | 386 to 427 ms |
 | | IDESCSI, `LoadModule` | 3.2.3 | 6,963 KB/s | 3,546 KB/s | 207 ms |
 | A4000, 68060, its own port | `scsi.device` 47.4 | 3.2.3 | 2,391 KB/s | 2,159 KB/s | 225 ms |
@@ -88,5 +89,12 @@ the first MB are equal for both drivers on every machine.
 
 Writing 8 MB on the A1200's own port, 64 KB and 4 KB pieces: 47.4 2,000 and 1,560 KB/s, IDESCSI 2,050 and 1,600 KB/s; all of it read back equal.
 3 MB written to a partition of the A2000 and of the A4000 read back equal.
+
+CD drive on the A4000's own port (LG GCR-8520B, unit 1), a disc with 5,581 files: the complete directory and the four largest files (1.9 to 3.1 MB)
+are the same with 47.4 and with IDESCSI.
+
+A 3.2.3 image for the A1200 without `ehide.device`, with IDESCSI for the TF1232 (started from disk with SoftKick): up after 20 s, three files read
+the same as with `ehide.device`, 3 MB written to each of three partitions read back equal. **After a warm restart it started again and then
+froze.** The same steps pass in the emulator. Cause unknown.
 
 Writes stay word moves. Long ones were about 10 % faster on the A1200's own port, but froze a real A1200 once.

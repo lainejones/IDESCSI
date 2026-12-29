@@ -19,11 +19,11 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 | A4000, its own port | from the ROM and loaded with `LoadModule`; also with a TF4060 in the machine |
 | A4000, the TF4060's port | **not supported**: that port belongs to the card's own `ehide.device` |
 | A1200, its own port | reads and writes right on the real machine, opened from disk; at the start only in an emulator |
-| A1200, a TF1232's port | from an OpenKick image in place of `ehide.device`; Workbench starts from it |
+| A1200, a TF1232's port | from an OpenKick image in place of `ehide.device`; Workbench starts from it. In a 3.2.3 image without `ehide.device` it started and passed its checks, then froze after a warm restart: not explained yet |
 | A2000, a TF536's port | from an OpenKick image and loaded with `LoadModule`; Workbench starts from it |
 | CD32, a TF330's port | from an OpenKick image; Workbench starts from it |
 | A600 | in an emulator only, 68000 and 68030 |
-| CD drives | in an emulator only |
+| CD drives | read on a real A4000 (LG GCR-8520B, slave on its own port) |
 
 48.12 has run on all of these machines but the A600. A plain Kickstart ROM with IDESCSI put in has only been started in an emulator so far.
 
@@ -36,15 +36,15 @@ Missing: starting from a CD, the second port of four-unit adapters.
 | Machine and port | Other driver | 64 KB | 4 KB | IDESCSI, 64 KB | 4 KB |
 |---|---|---|---|---|---|
 | CD32, TF330 | `scsi.device` 40.4 | 3.0 MB/s | 2.0 MB/s | **8.3 MB/s** | **3.8 MB/s** |
-| A1200, TF1232 | `ehide.device` 1.2 | 2.7 MB/s | 1.9 MB/s | **8.3 MB/s** | **3.9 MB/s** |
+| A1200, TF1232 | `ehide.device` 1.2 | 2.7 MB/s | 1.9 MB/s | **8.0 MB/s** | **3.7 MB/s** |
 | A2000, TF536 | `scsi.device` 47.4 | 3.0 MB/s | 1.4 MB/s | **7.0 MB/s** | **3.5 MB/s** |
 | A4000, its own port | `scsi.device` 47.4 | 2.4 MB/s | 2.2 MB/s | **2.6 MB/s** | **2.4 MB/s** |
 | A1200, its own port | `scsi.device` 47.4 | 2.7 MB/s | 2.2 MB/s | 2.7 MB/s | 2.2 MB/s |
 
 - Both drivers read the same data everywhere, and what was written read back equal.
 - On the A1200's own port writing is 2.0 and 1.6 MB/s with either driver.
-- On the A2000, the A4000 and the A1200's own port both drivers ran under 3.2.3. On the CD32 and the TF1232 the other driver ran under 3.2.3 and
-  IDESCSI under a 3.1 system (OpenKick), so a part of the difference may come from there.
+- Both drivers ran under 3.2.3, but for the CD32: there IDESCSI ran under a 3.1 system (OpenKick), so a part of the difference may come from
+  there.
 - IDESCSI leaves other programs little or nothing of the processor while it reads.
 
 Amigas with a SCSI controller need another driver. IDESCSI is not for these:
@@ -53,6 +53,10 @@ Amigas with a SCSI controller need another driver. IDESCSI is not for these:
 |---|---|---|---|
 | A1200, DataFlyer SCSI+ | `ExpXDS.device` | [DataFlyerSCSI](https://github.com/lainejones/DataFlyerSCSI) | a 20 MB file: writing 550 instead of 337 KB/s, reading the same (605 and 610) |
 | A500, GVP A530 | GVP 4.15 | [GVPSCSI](https://github.com/lainejones/GVPSCSI) | reading 64 KB pieces 1,560 instead of 1,410 KB/s, 256 KB pieces 2,000 instead of 2,120; files about the same |
+
+**Not together with DataFlyerSCSI on an A1200 with a TF1230/TF1232.** Its driver redirects units 0 and 1 of `scsi.device` to the A1200's own
+port. With IDESCSI those units are the drives on the TF card, and what is meant for them would go to another disk. Take the DataFlyer's lines out
+of `S:User-Startup` first.
 
 **Never use it and `ehide.device` on the same port at the same time.** Seen once: after IDESCSI had read from the drive, nothing came
 through `ehide.device` any more until a restart.
@@ -119,6 +123,40 @@ you switch it on, choose "Boot With No Startup-Sequence" and take the line out. 
 - **`LoadModule` works only once after power-on.** If your Startup-Sequence uses it already, as 3.2 does on a 3.1 ROM, a second line does nothing.
   Do not add IDESCSI there: a CD32 whose 3.1 ROM gets 3.2.3 this way did not start with it.
 - Tried on a real A4000 and A2000 with 3.2.3 in the ROM, in an emulator also on an A1200 and A600 and with a 3.1 ROM.
+
+## CD drives
+
+A CD or DVD drive on the IDE port needs no other driver: IDESCSI drives it as a unit of `scsi.device`, 0 for the master and 1 for the slave. No
+`atapi.device` has to be installed. A mount file that asks for `atapi.device` works too. You need two things:
+
+1. A CD file system in `L:`. `L:CDFileSystem` comes with AmigaOS 3.2.
+2. A mount file. AmigaOS 3.2 has one in `SYS:Storage/DOSDrivers/CD0`: move it with its icon to `DEVS:DOSDrivers/` and set `DEVICE=scsi.device` and
+   `UNIT=0` or `UNIT=1` in the icon's tool types. Or write the file `DEVS:DOSDrivers/CD0` yourself, without an icon:
+
+```
+FileSystem      = L:CDFileSystem
+Device          = scsi.device
+Unit            = 1
+Flags           = 0
+Surfaces        = 1
+SectorsPerTrack = 1
+SectorSize      = 2048
+Mask            = 0x7ffffffe
+MaxTransfer     = 0x100000
+Reserved        = 0
+Interleave      = 0
+LowCyl          = 0
+HighCyl         = 0
+Buffers         = 5
+BufMemType      = 0
+StackSize       = 2000
+Priority        = 10
+GlobVec         = -1
+DosType         = 0x43443031
+```
+
+It is mounted at the next start, or at once with `Mount DEVS:DOSDrivers/CD0`. Starting the Amiga from a CD is not possible yet. ISO files are not
+the driver's business: they need a program that shows a file as a drive. `DAControl` of AmigaOS 3.2 takes floppy images only.
 
 ## More
 
