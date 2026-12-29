@@ -35,10 +35,10 @@ _is_devname:
 
     .globl  _is_idstring
 _is_idstring:
-    .ascii  "IDESCSI 48.10 (28.12.2026)"
+    .ascii  "IDESCSI 48.11 (29.12.2026)"
     .byte   13,10,0
 #ifndef IDE_SMALL
-    .ascii  "$VER: scsi.device 48.10 (28.12.2026) IDESCSI 0.5, motherboard IDE"
+    .ascii  "$VER: scsi.device 48.11 (29.12.2026) IDESCSI 0.5, motherboard IDE"
     .byte   0
 #else
     .byte   0

@@ -194,6 +194,9 @@ static void ata_fail(struct IDEUnit *un, UBYTE s, int out)
 
 /* ---- ATA: sectors of 512 bytes ------------------------------------------ */
 
+/* the build for a 3.1 ROM leaves this out where a 68020 is certain: it moves words there itself, only slower */
+#if !defined(IDE_SMALL) || defined(IDE_68000)
+#define ODD(p) ((ULONG)(p) & 1)
 /* a sector from or to an odd address: a 68000 cannot move words there (and a 68020 takes twice as long) */
 static void odd_sector(UBYTE *buf, int out)
 {
@@ -202,6 +205,10 @@ static void odd_sector(UBYTE *buf, int out)
     if (out) ide_out(even, ide_base); else ide_in(even, ide_base);
     if (!out) memcpy(buf, even, 512);
 }
+#else
+#define ODD(p) 0
+#define odd_sector(p, out) ((void)0)
+#endif
 
 /* returns sectors moved; on a failure the sense is set */
 static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int out)
@@ -252,7 +259,7 @@ static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int
             COUNT(tune.blocks++);
             i += k;
             do {
-                if ((ULONG)buf & 1) odd_sector(buf, out);
+                if (ODD(buf)) odd_sector(buf, out);
                 else if (out) put(buf, ide_base); else get(buf, ide_base);
                 buf += 512;
                 done++;
@@ -525,7 +532,7 @@ static int atapi_cmd(struct IDEUnit *un, const UBYTE *cdb, int cdblen, UBYTE *da
              * SCSIF_READ, or more than its buffer holds, the packet is aborted */
             if (!out || done > len || cnt > len - done) { atapi_reset(); bad = 1; break; }
             while (cnt >= 512) {
-                if ((ULONG)(data + done) & 1) odd_sector(data + done, 1); else ide_out(data + done, ide_base);
+                if (ODD(data + done)) odd_sector(data + done, 1); else ide_out(data + done, ide_base);
                 done += 512; cnt -= 512;
             }
             for (k = 0; k < cnt; k += 2) {
@@ -546,7 +553,7 @@ static int atapi_cmd(struct IDEUnit *un, const UBYTE *cdb, int cdblen, UBYTE *da
         }
         /* whole sectors straight through; the rest (and what is past our buffer, dropped) a word at a time */
         while (cnt >= 512 && done + 512 <= len) {
-            if ((ULONG)(data + done) & 1) odd_sector(data + done, 0); else ide_in(data + done, ide_base);
+            if (ODD(data + done)) odd_sector(data + done, 0); else ide_in(data + done, ide_base);
             done += 512;
             cnt -= 512;
         }

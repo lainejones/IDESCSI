@@ -35,6 +35,7 @@ ifeq ($(CPU),68000)
 OUT    := $(OUT)/68000
 CFLAGS += -DIDE_68000 -fno-ivopts -fno-auto-inc-dec
 DEVCPU  = -m68000
+LOADERF = -DIDE_68000
 MULDIV  = dev/muldiv.S
 else
 DEVCPU  = -m68060
@@ -49,9 +50,9 @@ $(OUT)/loader.hunk: rom/loader.S
 	@mkdir -p $(OUT)
 	$(CC) -m68000 -nostartfiles -nostdlib -s -o $@ rom/loader.S
 
-$(OUT)/small.hunk: rom/small.S
+$(OUT)/small.hunk: rom/small.S Makefile
 	@mkdir -p $(OUT)
-	$(CC) -m68000 -nostartfiles -nostdlib -s -o $@ rom/small.S
+	$(CC) -m68000 $(LOADERF) -nostartfiles -nostdlib -s -o $@ rom/small.S
 
 # 68020: both boards the first builds are for have one (an A600 build comes later).
 # -m68060: integer code that a 68020-68040 runs as well. At boot nobody emulates what a 68060

@@ -41,12 +41,16 @@ Init:
         moveq   #0,d0                   | no segment list: "from the ROM"
         sub.l   a0,a0
         jsr     0(a2,d5.l)
+| only this build asks for the machine and may refuse it
+#ifdef IDE_68000
         tst.l   d0
         bne.s   Done
         move.l  a2,a1                   | no port in this machine: the memory back
         move.l  d2,d0
         jsr     _LVOFreeMem(a6)
-Fail:   moveq   #0,d0
+        moveq   #0,d0
+#endif
+Fail:                                   | d0 is 0
 Done:   movem.l (sp)+,d2-d7/a2-a5
         rts
 
