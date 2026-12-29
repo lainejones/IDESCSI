@@ -19,7 +19,7 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 | A4000, its own port | from the ROM and loaded with `LoadModule`; also with a TF4060 in the machine |
 | A4000, the TF4060's port | **not supported**: that port belongs to the card's own `ehide.device` |
 | A1200, its own port | reads and writes right on the real machine, opened from disk; at the start only in an emulator |
-| A1200, a TF1232's port | from an OpenKick image in place of `ehide.device`; Workbench starts from it. In a 3.2.3 image without `ehide.device` it started and passed its checks, then froze after a warm restart: not explained yet |
+| A1200, a TF1232's port | from an OpenKick image in place of `ehide.device`; Workbench starts from it. The same in a 3.2.3 image without `ehide.device`, from flash memory: ten warm restarts out of ten |
 | A2000, a TF536's port | from an OpenKick image and loaded with `LoadModule`; Workbench starts from it |
 | CD32, a TF330's port | from an OpenKick image; Workbench starts from it |
 | A600 | in an emulator only, 68000 and 68030 |
@@ -54,9 +54,9 @@ Amigas with a SCSI controller need another driver. IDESCSI is not for these:
 | A1200, DataFlyer SCSI+ | `ExpXDS.device` | [DataFlyerSCSI](https://github.com/lainejones/DataFlyerSCSI) | a 20 MB file: writing 550 instead of 337 KB/s, reading the same (605 and 610) |
 | A500, GVP A530 | GVP 4.15 | [GVPSCSI](https://github.com/lainejones/GVPSCSI) | reading 64 KB pieces 1,560 instead of 1,410 KB/s, 256 KB pieces 2,000 instead of 2,120; files about the same |
 
-**Not together with DataFlyerSCSI on an A1200 with a TF1230/TF1232.** Its driver redirects units 0 and 1 of `scsi.device` to the A1200's own
-port. With IDESCSI those units are the drives on the TF card, and what is meant for them would go to another disk. Take the DataFlyer's lines out
-of `S:User-Startup` first.
+**Together with DataFlyerSCSI on an A1200 with a TF1230/TF1232: only from DataFlyerSCSI 1.0.10.** Older versions redirect units 0 and 1 of
+`scsi.device` to the A1200's own port. With IDESCSI those units are the drives on the TF card, and what is meant for them would go to
+another disk. 1.0.10 looks which port the drives are on and leaves them alone; the SCSI drives are then units of `dataflyer.device`.
 
 **Never use it and `ehide.device` on the same port at the same time.** Seen once: after IDESCSI had read from the drive, nothing came
 through `ehide.device` any more until a restart.

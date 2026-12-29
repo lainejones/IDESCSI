@@ -94,7 +94,12 @@ CD drive on the A4000's own port (LG GCR-8520B, unit 1), a disc with 5,581 files
 are the same with 47.4 and with IDESCSI.
 
 A 3.2.3 image for the A1200 without `ehide.device`, with IDESCSI for the TF1232 (started from disk with SoftKick): up after 20 s, three files read
-the same as with `ehide.device`, 3 MB written to each of three partitions read back equal. **After a warm restart it started again and then
-froze.** The same steps pass in the emulator. Cause unknown.
+the same as with `ehide.device`, 3 MB written to each of three partitions read back equal. After a warm restart it
+started again and then froze once; the cause is unknown. **From flash memory (a KickSmash) the same image came back from ten warm restarts out
+of ten**, the file read right after each. An OpenKick image: ten out of ten as well.
+
+With DataFlyerSCSI 1.0.10 beside it on that A1200: both cards read at the same time, 3 MB written to three partitions, all of it right.
+
+devsoak (`-K -X`, 45 s, 4 workers) on the emulated drive: 4 full passes, 0 failures, 0 warnings, the final audit clean.
 
 Writes stay word moves. Long ones were about 10 % faster on the A1200's own port, but froze a real A1200 once.
