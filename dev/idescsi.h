@@ -116,7 +116,7 @@ struct ISBoot {
 #define IS_TUNE 0x7ff4
 struct ISTune {
     UBYTE set;
-    UBYTE xfer;          /* 0 = words, 1 = reads as long words, 2 = reads and writes */
+    UBYTE xfer;          /* 0 = words, 1 = reads as long words (the default), 2 = writes too (froze an A1200) */
     UBYTE multi[2];      /* per drive: sectors per data block (READ/WRITE MULTIPLE), 0 = one */
     UBYTE maxmulti[2];   /* the most each drive takes (IDENTIFY word 47) */
     UBYTE irq;           /* IRQ_OFF ... IRQ_STRICT */
@@ -194,7 +194,7 @@ int  ide_cmd(struct IDEUnit *un, const UBYTE *cdb, int cdblen, UBYTE *data, ULON
 /* start.S */
 void ide_in(APTR p, volatile UBYTE *port);       /* one 512-byte sector from the data register */
 void ide_out(const void *p, volatile UBYTE *port);
-void ide_in_l(APTR p, volatile UBYTE *port);     /* the same with long-word moves */
+void ide_in_w(APTR p, volatile UBYTE *port);     /* for idespeed: reads by the word, writes by the long */
 void ide_out_l(const void *p, volatile UBYTE *port);
 
 #endif

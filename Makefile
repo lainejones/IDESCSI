@@ -43,7 +43,7 @@ endif
 DEVSRC  = dev/start.S dev/peek.S dev/device.c dev/ata.c $(MULDIV)
 DEVHDR  = dev/idescsi.h dev/look.h dev/rdbmountcore.h
 
-all: $(OUT)/scsi.device $(OUT)/ideprobe $(OUT)/loader.hunk $(OUT)/small.hunk $(OUT)/ideinfo $(OUT)/cddump $(OUT)/idespeed
+all: $(OUT)/scsi.device $(OUT)/ideprobe $(OUT)/loader.hunk $(OUT)/small.hunk $(OUT)/ideinfo $(OUT)/cddump $(OUT)/idespeed $(OUT)/portcmp
 
 # the ROM module's loader (PC-relative); tools/mkrom.py puts it and the packed driver into a ROM
 $(OUT)/loader.hunk: rom/loader.S
@@ -73,6 +73,10 @@ $(OUT)/ideinfo: tools/ideinfo.c
 $(OUT)/idespeed: tools/idespeed.c $(DEVHDR)
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -m68000 -s -o $@ $<
+
+$(OUT)/portcmp: tools/portcmp.c
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -m68000 -fno-auto-inc-dec -s -o $@ $<
 
 $(OUT)/cddump: tools/cddump.c
 	@mkdir -p $(OUT)

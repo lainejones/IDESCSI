@@ -35,10 +35,10 @@ _is_devname:
 
     .globl  _is_idstring
 _is_idstring:
-    .ascii  "IDESCSI 48.11 (29.12.2026)"
+    .ascii  "IDESCSI 48.12 (29.12.2026)"
     .byte   13,10,0
 #ifndef IDE_SMALL
-    .ascii  "$VER: scsi.device 48.11 (29.12.2026) IDESCSI 0.5, motherboard IDE"
+    .ascii  "$VER: scsi.device 48.12 (29.12.2026) IDESCSI 0.5, motherboard IDE"
     .byte   0
 #else
     .byte   0
@@ -54,11 +54,11 @@ Init:
     jmp     _dev_init
 
 | ---- the data register ---------------------------------------------------
-| One 512-byte sector, a word at a time (a long write to the Gayle port froze
-| a real A1200; words work on every board). The loop, 132 bytes, fits the
-| 256 bytes of a 68020's or 68030's cache. 256 instructions in a row do not:
-| from chip memory they took as long as the data (48.9: 1.5 MB/s on an A1200
-| as built).
+| One 512-byte sector. Reads go a long word at a time: two word cycles on the
+| 16-bit port, half the instructions. WRITES STAY WORDS: a long write to the
+| Gayle port froze a real A1200. The loops, 68 and 132 bytes, fit the 256 bytes
+| of a 68020's or 68030's cache. 256 instructions in a row do not: from chip
+| memory they took as long as the data (48.9: 1.5 MB/s on an A1200 as built).
 |
 | void ide_in(APTR p, volatile UBYTE *port)
     .globl  _ide_in
@@ -66,8 +66,8 @@ _ide_in:
     move.l  4(sp),a0
     move.l  8(sp),a1
     moveq   #3,d0
-1:  .rept   64
-    move.w  (a1),(a0)+
+1:  .rept   32
+    move.l  (a1),(a0)+
     .endr
     dbra    d0,1b
     rts
@@ -85,15 +85,17 @@ _ide_out:
     rts
 
 #ifndef IDE_SMALL
-| The same with long-word moves: two word cycles on a 16-bit port, half the
-| instructions. Not the default; IS_TUNE switches it on (tools/idespeed).
-    .globl  _ide_in_l
-_ide_in_l:
+| The other way round, for tools/idespeed only (IS_TUNE): reads by the word,
+| and writes by the long, which are never used otherwise.
+    .globl  _ide_in_w
+_ide_in_w:
     move.l  4(sp),a0
     move.l  8(sp),a1
-    .rept   128
-    move.l  (a1),(a0)+
+    moveq   #3,d0
+1:  .rept   64
+    move.w  (a1),(a0)+
     .endr
+    dbra    d0,1b
     rts
 
     .globl  _ide_out_l

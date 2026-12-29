@@ -32,7 +32,7 @@ In a machine that cannot have the port (the Gayle build in an A2000, say) the dr
 Kickstart 3.1 has less room for it: about 10,600 bytes. The small form (`mkrom.py small`, `rom/small.S`) joins the driver to one piece
 with its variables at the end, and packs that with a table of the places that hold an address, one byte for most of them. The loader
 then has no hunk file to read. `make SMALL=1` leaves out the counters behind `IS_STATS`, the commands `IS_STATS`, `IS_TUNE`, `IS_DIAG`
-and `IS_BOOT` that only our tools use (`idespeed`, `ideinfo`, `ideprobe`), the long-word transfer routines for `idespeed`, and the
+and `IS_BOOT` that only our tools use (`idespeed`, `ideinfo`, `ideprobe`), `idespeed`'s other ways to move data (reads by the word, writes by the long word), and the
 `$VER` string. `mkrom.py` unpacks and relocates what it made before it writes the ROM, and stops if the result is not the driver.
 
 ## Interrupts
@@ -65,3 +65,8 @@ change.
 - `CPU=68000`: compiled for the 68000 with its own multiply and divide (`dev/muldiv.S`). On a 68000 or 68010 exec's `ReadGayle()` is asked
   before the port is touched; the TF1230's port is looked for only with a 68020 or better.
 - Sectors to and from odd addresses go through a buffer: a 68000 cannot move words there.
+
+## 48.12
+
+- Reads take the data register by the long word, two word cycles of the 16-bit port in one instruction. Writes stay words: a long write to the
+  Gayle port froze a real A1200.

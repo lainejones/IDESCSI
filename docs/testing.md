@@ -58,22 +58,35 @@ under 3.1, on both machines. As in 3.1, the slave's partitions stay away when th
 
 48.8 took this emulator's empty port (status $FF, everything else 0) for a drive that is busy, and waited over a minute.
 
+## 48.12
+
+- All six plain ROMs (A1200 and A4000 3.1; A1200, A4000, A600 and A2000 3.2.3) in the emulator: start from the disk, `flysuite` 0 FAIL, 1 MB copied
+  there and back equal, start with an empty port.
+- Loaded with `LoadModule` 45.16 over the unchanged ROM (A1200 and A4000 3.1 and 3.2.3, A600 3.2.3 with a 68000): the same, after one restart.
+- `tools/portcmp` reads the same blocks by the word and by the long word, beside the driver in use. 8 MB on a TF536, a TF330, a TF1232 and the
+  A1200's own port, 2 MB on the A4000's: no difference. **It only reads, but can stop `ehide.device`**: on the TF1232 nothing came from the drive any
+  more after it, until a restart.
+
 ## Real machines
 
-Reads straight from the drive, 16 MB in pieces of 64 KB, 4 MB in pieces of 4 KB, 500 single blocks; every round within 2 %, but for the stock
-driver's single blocks.
+48.12, blocks from 200000 on, three rounds each, within 5 %. 16 MB in pieces of 64 KB, 4 MB in pieces of 4 KB, 500 single blocks. The sums over
+the first MB are equal for both drivers on every machine.
 
 | Machine | Driver | System | 64 KB | 4 KB | 500 blocks |
 |---|---|---|---|---|---|
-| A2000, 68030, TF536 | `scsi.device` 47.4 | 3.2.3 | 3,070 KB/s | 1,370 KB/s | 370 to 450 ms |
-| | IDESCSI 48.10 | OpenKick | 5,520 KB/s | 3,150 KB/s | 213 ms |
-| CD32, 68030, TF330 | `scsi.device` 40.4 | 3.2.3 | 2,950 KB/s | 1,850 KB/s | 364 ms |
-| | IDESCSI 48.10 | OpenKick | 6,390 KB/s | 3,300 KB/s | 231 ms |
-| A1200, 68030, its own port, CF card | `scsi.device` 47.4 | 3.2.3 | 2,690 KB/s | 2,170 KB/s | 270 ms |
-| | IDESCSI 48.11 from disk | 3.2.3 | 2,470 KB/s | 2,030 KB/s | 273 ms |
+| CD32, 68030, TF330 | `scsi.device` 40.4 | 3.2.3 | 2,968 KB/s | 1,992 KB/s | 345 ms |
+| | IDESCSI | OpenKick | 8,295 KB/s | 3,761 KB/s | 217 ms |
+| A1200, 68030, TF1232 | `ehide.device` 1.2 | 3.2.3 | 2,698 KB/s | 1,891 KB/s | 313 ms |
+| | IDESCSI | OpenKick | 8,270 KB/s | 3,856 KB/s | 202 ms |
+| A2000, 68030, TF536 | `scsi.device` 47.4 | 3.2.3 | 3,004 KB/s | 1,355 KB/s | 386 to 427 ms |
+| | IDESCSI, `LoadModule` | 3.2.3 | 6,963 KB/s | 3,546 KB/s | 207 ms |
+| A4000, 68060, its own port | `scsi.device` 47.4 | 3.2.3 | 2,391 KB/s | 2,159 KB/s | 225 ms |
+| | IDESCSI, `LoadModule` | 3.2.3 | 2,629 KB/s | 2,422 KB/s | 206 ms |
+| A1200, 68030, its own port, CF card | `scsi.device` 47.4 | 3.2.3 | 2,698 KB/s | 2,166 KB/s | 269 ms |
+| | IDESCSI, opened from disk | 3.2.3 | 2,727 KB/s | 2,221 KB/s | 259 ms |
+| | 48.11, the same way | 3.2.3 | 2,471 KB/s | 2,030 KB/s | 273 ms |
 
 Writing 8 MB on the A1200's own port, 64 KB and 4 KB pieces: 47.4 2,000 and 1,560 KB/s, IDESCSI 2,050 and 1,600 KB/s; all of it read back equal.
-On the A2000 and the CD32 both drivers read the same from the partitions nothing is written to at the start.
+3 MB written to a partition of the A2000 and of the A4000 read back equal.
 
-On the A1200's own port long-word moves read and wrote about 10 % faster than the word moves in use (2,720 and 2,250 KB/s). They stay out: a long
-write to this port once froze a real A1200, and they have not been tried on the other ports.
+Writes stay word moves. Long ones were about 10 % faster on the A1200's own port, but froze a real A1200 once.

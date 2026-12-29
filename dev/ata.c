@@ -48,7 +48,11 @@ volatile UBYTE *ide_base;
 
 struct IDEUnit ide_unit[2];
 struct ISDiag diag;
+#ifdef IDE_SMALL
 struct ISTune tune;
+#else
+struct ISTune tune = { .xfer = 1 };          /* reads by the long word, writes by the word */
+#endif
 
 static void pause400(void)           /* 400 ns after a write to the task file */
 {
@@ -218,7 +222,7 @@ static ULONG ata_xfer(struct IDEUnit *un, ULONG lba, ULONG nblk, UBYTE *buf, int
 #define get ide_in
 #define put ide_out
 #else
-    void (*get)(APTR, volatile UBYTE *) = tune.xfer >= 1 ? ide_in_l : ide_in;
+    void (*get)(APTR, volatile UBYTE *) = tune.xfer >= 1 ? ide_in : ide_in_w;
     void (*put)(const void *, volatile UBYTE *) = tune.xfer >= 2 ? ide_out_l : ide_out;
 #endif
     while (nblk) {

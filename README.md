@@ -4,7 +4,9 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 
 **This is a test version.** It can write to your disks: have a backup before you try it.
 
-- A4000, A1200 and A600; on a TF1230/TF1232, TF330 or TF536 the accelerator's IDE port
+- For the A4000's, A1200's and A600's own IDE port. No accelerator card is needed
+- Also for the IDE port of a TF1230/TF1232 (A1200), TF330 (CD32) or TF536 (A2000)
+- Goes into a Kickstart ROM, or is loaded by the Startup-Sequence, without a new ROM
 - Drives larger than 4 GB (TD64, NSD, `HD_SCSICMD`), CD drives through ATAPI
 - Starts from the ROM: partitions and file systems come from the drive's RDB
 - An empty port costs about 0.3 s at power-on, not half a minute
@@ -14,38 +16,36 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 
 | Machine and port | |
 |---|---|
-| A4000, its own port | runs from the ROM, also with a TF4060 in the machine |
+| A4000, its own port | from the ROM and loaded with `LoadModule`; also with a TF4060 in the machine |
 | A4000, the TF4060's port | **not supported**: that port belongs to the card's own `ehide.device` |
-| A1200, a TF1232's port | runs from the ROM in place of `ehide.device`; Workbench starts from it |
-| A1200, its own port | reads and writes right on the real machine, loaded from disk; from the ROM only in an emulator |
-| A2000, a TF536's port | runs from an OpenKick image; Workbench starts from it |
-| CD32, a TF330's port | runs from an OpenKick image; Workbench starts from it |
-| A600, 68000 | in an emulator only |
+| A1200, its own port | reads and writes right on the real machine, opened from disk; at the start only in an emulator |
+| A1200, a TF1232's port | from an OpenKick image in place of `ehide.device`; Workbench starts from it |
+| A2000, a TF536's port | from an OpenKick image and loaded with `LoadModule`; Workbench starts from it |
+| CD32, a TF330's port | from an OpenKick image; Workbench starts from it |
+| A600 | in an emulator only, 68000 and 68030 |
 | CD drives | in an emulator only |
 
-The real machines ran 48.7 to 48.10, the A1200's own port 48.11. A plain Kickstart ROM with IDESCSI put in has only been started in an
-emulator so far. 48.10 is too large for a plain Kickstart 3.1; take 48.11 there.
+48.12 has run on all of these machines but the A600. A plain Kickstart ROM with IDESCSI put in has only been started in an emulator so far.
 
 Missing: starting from a CD, the second port of four-unit adapters.
 
 ## Speed
 
-Measured on real machines, reading straight from the drive:
+48.12 on real machines, reading 16 MB in pieces of 64 KB and 4 MB in pieces of 4 KB straight from the drive, the same blocks with both drivers:
 
-| Machine and port | Other driver | 64 KB pieces | 4 KB pieces | IDESCSI | 64 KB pieces | 4 KB pieces |
-|---|---|---|---|---|---|---|
-| CD32, TF330 | `scsi.device` 40.4 | 2.9 MB/s | 1.8 MB/s | 48.10 | **6.4 MB/s** | **3.3 MB/s** |
-| A2000, TF536 | `scsi.device` 47.4 | 3.1 MB/s | 1.4 MB/s | 48.10 | **5.5 MB/s** | **3.1 MB/s** |
-| A1200, TF1232 | `ehide.device` 1.2 | 2.4 MB/s | 1.7 MB/s | 48.8 | **4.9 MB/s** | **2.6 MB/s** |
-| A1200, its own port | `scsi.device` 47.4 | **2.7 MB/s** | **2.2 MB/s** | 48.11 | 2.5 MB/s | 2.0 MB/s |
+| Machine and port | Other driver | 64 KB | 4 KB | IDESCSI, 64 KB | 4 KB |
+|---|---|---|---|---|---|
+| CD32, TF330 | `scsi.device` 40.4 | 3.0 MB/s | 2.0 MB/s | **8.3 MB/s** | **3.8 MB/s** |
+| A1200, TF1232 | `ehide.device` 1.2 | 2.7 MB/s | 1.9 MB/s | **8.3 MB/s** | **3.9 MB/s** |
+| A2000, TF536 | `scsi.device` 47.4 | 3.0 MB/s | 1.4 MB/s | **7.0 MB/s** | **3.5 MB/s** |
+| A4000, its own port | `scsi.device` 47.4 | 2.4 MB/s | 2.2 MB/s | **2.6 MB/s** | **2.4 MB/s** |
+| A1200, its own port | `scsi.device` 47.4 | 2.7 MB/s | 2.2 MB/s | 2.7 MB/s | 2.2 MB/s |
 
+- Both drivers read the same data everywhere, and what was written read back equal.
 - On the A1200's own port writing is 2.0 and 1.6 MB/s with either driver.
-- On the CD32 and the A2000 the other driver ran under Kickstart 3.2.3 and IDESCSI under a 3.1 system (OpenKick), so a part of the
-  difference may come from there. On the A1200 both ran under 3.2.3.
-- IDESCSI leaves other programs less of the processor while it reads: on the A2000 nothing, `scsi.device` 47.4 about 4 % with large and 40 %
-  with small pieces.
-- Wherever two drivers read data that does not change, they read the same. What was written read back equal.
-- Not measured: the A4000's own port against the stock driver.
+- On the A2000, the A4000 and the A1200's own port both drivers ran under 3.2.3. On the CD32 and the TF1232 the other driver ran under 3.2.3 and
+  IDESCSI under a 3.1 system (OpenKick), so a part of the difference may come from there.
+- IDESCSI leaves other programs little or nothing of the processor while it reads.
 
 Amigas with a SCSI controller need another driver. IDESCSI is not for these:
 
@@ -76,10 +76,10 @@ else in the ROM moves, and the checksum is made right. If it does not fit there,
 
 | ROM | Build | Command | Room |
 |---|---|---|---|
-| A4000, 3.1 (40.68) | `make SMALL=1` | `python tools/mkrom.py small IN.rom OUT.rom out/small/small.hunk out/small/scsi.device` | 10,584 of 10,592 bytes |
+| A4000, 3.1 (40.68) | `make SMALL=1` | `python tools/mkrom.py small IN.rom OUT.rom out/small/small.hunk out/small/scsi.device` | 10,588 of 10,592 bytes |
 | A1200, 3.1 (40.68) | `make BOARD=GAYLE SMALL=1` | `python tools/mkrom.py small IN.rom OUT.rom out/gayle/small/small.hunk out/gayle/small/scsi.device` | 10,560 of 10,604 |
-| A4000, 3.2.3 (47.115) | `make` | `python tools/mkrom.py replace IN.rom OUT.rom out/loader.hunk out/scsi.device` | 12,498 of 15,844 |
-| A1200, 3.2.3 (47.115) | `make BOARD=GAYLE` | `python tools/mkrom.py replace IN.rom OUT.rom out/gayle/loader.hunk out/gayle/scsi.device` | 12,429 of 15,752 |
+| A4000, 3.2.3 (47.115) | `make` | `python tools/mkrom.py replace IN.rom OUT.rom out/loader.hunk out/scsi.device` | 12,486 of 15,844 |
+| A1200, 3.2.3 (47.115) | `make BOARD=GAYLE` | `python tools/mkrom.py replace IN.rom OUT.rom out/gayle/loader.hunk out/gayle/scsi.device` | 12,443 of 15,752 |
 
 3.1's own driver is a third smaller than 3.2's, so 3.1 needs the small build. It is the same driver without the statistics and the
 commands of our own test tools. It works in the 3.2.3 ROMs as well. All of these start from an IDE disk in an emulator
@@ -102,6 +102,23 @@ These files are ready made under [Releases](https://github.com/lainejones/IDESCS
 
 To put one in with a program that changes ROMs: open your own ROM image, choose `scsi.device`, replace it with the file, save under a new name.
 OpenKick's Amiga ROM tool does this. Try the result in an emulator before you burn it, and keep your old ROM.
+
+## Load it without a new ROM
+
+`LoadModule`, which comes with AmigaOS 3.2, keeps the driver in memory and restarts the Amiga once. From then on IDESCSI is used in place of the
+ROM's driver, until the power goes off. Every cold start takes one restart longer.
+
+1. Copy the `scsi.device` for your machine from the archive's `LoadModule` drawer to a drawer of its own, for example `SYS:IDESCSI/`.
+2. Try it once in a Shell: `LoadModule SYS:IDESCSI/scsi.device`. The Amiga restarts, and `Version scsi.device` says 48.12.
+3. To load it every time, put that line at the very beginning of `S:Startup-Sequence`.
+
+To get rid of it, take the line out and switch the Amiga off and on. If it does not start any more: switch it off, hold both mouse buttons while
+you switch it on, choose "Boot With No Startup-Sequence" and take the line out. The ROM's own driver is in use then.
+
+- **Not with a TF1230 or TF1232.** Their `ehide.device` would use the same port at the same time.
+- **`LoadModule` works only once after power-on.** If your Startup-Sequence uses it already, as 3.2 does on a 3.1 ROM, a second line does nothing.
+  Do not add IDESCSI there: a CD32 whose 3.1 ROM gets 3.2.3 this way did not start with it.
+- Tried on a real A4000 and A2000 with 3.2.3 in the ROM, in an emulator also on an A1200 and A600 and with a 3.1 ROM.
 
 ## More
 
