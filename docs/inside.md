@@ -58,7 +58,7 @@ The ROM tag says version 48, one above the ROM's 47, so that exec prefers
 this module when both are present. That is a development choice and may
 change.
 
-## 48.10 (28 December 2026)
+## 48.10
 
 - The loop that moves a sector is 132 bytes long and stays in the cache of a 68020 or 68030. An A1200 as it was built (68EC020, no fast
   RAM, emulated) reads 2,891 KB/s instead of 1,534.

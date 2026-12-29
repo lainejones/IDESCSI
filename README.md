@@ -4,52 +4,55 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 
 **This is a test version.** It can write to your disks: have a backup before you try it.
 
-- A4000, and A1200 with its own port or that of a TF1230/TF1232, which it finds by itself; CD32 with a TF330
+- A4000, A1200 and A600; on a TF1230/TF1232, TF330 or TF536 the accelerator's IDE port
 - Drives larger than 4 GB (TD64, NSD, `HD_SCSICMD`), CD drives through ATAPI
 - Starts from the ROM: partitions and file systems come from the drive's RDB
 - An empty port costs about 0.3 s at power-on, not half a minute
 - Hold the left mouse button at power-on and it leaves the port alone
 
-## State
+## Where it runs
 
-48.11, December 2026. The real A4000 and A1200 with 3.2.3's Kickstart are from 48.7 and 48.8. 48.10 runs on a real A1200 and CD32 from an
-OpenKick image. 48.11 differs from it only in its size and ran in an emulator only.
-**48.10 is too large for a plain Kickstart 3.1; take 48.11 there.** A changed plain ROM has not been burnt or tried on a real machine yet.
-
-| | |
+| Machine and port | |
 |---|---|
-| Real A4000, 68060 | runs from the ROM |
-| Real A1200, 68030, on a TF1232's port | runs from the ROM in place of `ehide.device`; Workbench starts from it |
-| Real CD32, 68030, on a TF330's port | from an OpenKick image, all partitions; data equal with both drivers |
-| A1200's own port | in an emulator; not tried on a real machine |
-| CD drives | in WinUAE; not tried with a disc in a real drive |
-| A600 and other machines with a 68000 | `make BOARD=GAYLE SMALL=1 CPU=68000`; in an emulator (Copperline) so far, `flysuite` 120 PASS, 0 FAIL |
+| A4000, its own port | runs from the ROM, also with a TF4060 in the machine |
+| A4000, the TF4060's port | **not supported**: that port belongs to the card's own `ehide.device` |
+| A1200, a TF1232's port | runs from the ROM in place of `ehide.device`; Workbench starts from it |
+| A1200, its own port | reads and writes right on the real machine, loaded from disk; from the ROM only in an emulator |
+| A2000, a TF536's port | runs from an OpenKick image; Workbench starts from it |
+| CD32, a TF330's port | runs from an OpenKick image; Workbench starts from it |
+| A600, 68000 | in an emulator only |
+| CD drives | in an emulator only |
+
+The real machines ran 48.7 to 48.10, the A1200's own port 48.11. A plain Kickstart ROM with IDESCSI put in has only been started in an
+emulator so far. 48.10 is too large for a plain Kickstart 3.1; take 48.11 there.
 
 Missing: starting from a CD, the second port of four-unit adapters.
 
 ## Speed
 
-Both drivers on that machine (68030, 27 December 2026), reading the same 16 MB in pieces of 64 KB, 4 MB in pieces of 4 KB:
+Measured on real machines, reading straight from the drive:
 
-| A1200, TF1232 IDE port | Kickstart 3.1, 64 KB | 4 KB | Kickstart 3.2.3, 64 KB | 4 KB |
-|---|---|---|---|---|
-| IDESCSI | 5.6 MB/s | 3.2 MB/s | 4.9 MB/s | 2.6 MB/s |
-| `ehide.device` 1.2 | 3.0 MB/s | 2.1 MB/s | 2.4 MB/s | 1.7 MB/s |
+| Machine and port | Other driver | 64 KB pieces | 4 KB pieces | IDESCSI | 64 KB pieces | 4 KB pieces |
+|---|---|---|---|---|---|---|
+| CD32, TF330 | `scsi.device` 40.4 | 2.9 MB/s | 1.8 MB/s | 48.10 | **6.4 MB/s** | **3.3 MB/s** |
+| A2000, TF536 | `scsi.device` 47.4 | 3.1 MB/s | 1.4 MB/s | 48.10 | **5.5 MB/s** | **3.1 MB/s** |
+| A1200, TF1232 | `ehide.device` 1.2 | 2.4 MB/s | 1.7 MB/s | 48.8 | **4.9 MB/s** | **2.6 MB/s** |
+| A1200, its own port | `scsi.device` 47.4 | **2.7 MB/s** | **2.2 MB/s** | 48.11 | 2.5 MB/s | 2.0 MB/s |
 
-Under 3.2.3 more programs run in the background; at a higher priority it is 5.2 and 2.5 MB/s there. IDESCSI was 48.7 from the ROM
-under 3.1, and 48.8 loaded beside `ehide.device` under 3.2.3 in a build that cannot write. Kickstart 3.1 is an OpenKick test image.
+- On the A1200's own port writing is 2.0 and 1.6 MB/s with either driver.
+- On the CD32 and the A2000 the other driver ran under Kickstart 3.2.3 and IDESCSI under a 3.1 system (OpenKick), so a part of the
+  difference may come from there. On the A1200 both ran under 3.2.3.
+- IDESCSI leaves other programs less of the processor while it reads: on the A2000 nothing, `scsi.device` 47.4 about 4 % with large and 40 %
+  with small pieces.
+- Wherever two drivers read data that does not change, they read the same. What was written read back equal.
+- Not measured: the A4000's own port against the stock driver.
 
-| CD32, TF330 IDE port | 64 KB | 4 KB | 500 single blocks |
+Amigas with a SCSI controller need another driver. IDESCSI is not for these:
+
+| Controller | Original driver | Ours | |
 |---|---|---|---|
-| IDESCSI 48.10, OpenKick 3.1 | 6.4 MB/s | 3.3 MB/s | 231 ms |
-| the stock `scsi.device` 40.4, Kickstart 3.2.3 | 2.9 MB/s | 1.8 MB/s | 364 ms |
-
-In an emulator, whose drive answers at once, it is as fast as 3.1's own driver and 28 to 44 % faster than 3.2.3's
-([docs/testing.md](docs/testing.md)). How much a real drive gains depends on machine and drive. Not measured: a real A4000 or A1200 port
-against the stock driver.
-
-41 MB in 8 files written through IDESCSI on three partitions read back equal through `ehide.device`. Write speed is not
-measured yet.
+| A1200, DataFlyer SCSI+ | `ExpXDS.device` | [DataFlyerSCSI](https://github.com/lainejones/DataFlyerSCSI) | a 20 MB file: writing 550 instead of 337 KB/s, reading the same (605 and 610) |
+| A500, GVP A530 | GVP 4.15 | [GVPSCSI](https://github.com/lainejones/GVPSCSI) | reading 64 KB pieces 1,560 instead of 1,410 KB/s, 256 KB pieces 2,000 instead of 2,120; files about the same |
 
 **Never use it and `ehide.device` on the same port at the same time.** Seen once: after IDESCSI had read from the drive, nothing came
 through `ehide.device` any more until a restart.
@@ -94,6 +97,7 @@ These files are ready made under [Releases](https://github.com/lainejones/IDESCS
 |---|---|---|
 | `scsi.device-A4000.module` | A4000 | 3.1 (40.68), 3.2.3 (47.115) |
 | `scsi.device-A1200.module` | A1200, its own port or a TF1230/TF1232's | 3.1 (40.68), 3.2.3 (47.115) |
+| the same | A2000 with a TF536 | 3.2.3 (47.115 for A500, A600 and A2000) |
 | `scsi.device-A600.module` | A600 with any processor | 3.2.3 (47.115); too large for 3.1 (40.63) |
 
 To put one in with a program that changes ROMs: open your own ROM image, choose `scsi.device`, replace it with the file, save under a new name.
@@ -106,16 +110,14 @@ OpenKick's Amiga ROM tool does this. Try the result in an emulator before you bu
 
 ## Where the knowledge comes from
 
-This is **not a clean-room project**. Before it was written, `scsi.device` 47.4 of
-Kickstart 3.2 was disassembled to see why it takes an empty port for a drive, which
-addresses it uses and what programs may expect. What [docs/inside.md](docs/inside.md) says about 47.4
-comes from there. No code was copied; the test for a drive works in another way on
-purpose. DataFlyerSCSI's driver was itself written with the help of a disassembly of
-the original `ExpXDS.device` (see its credits).
+- **`scsi.device` 47.4 of Kickstart 3.2** was disassembled to learn which addresses it uses, how it looks for a drive and what programs
+  expect. No code was copied, and the test for a drive works in another way. It is therefore not a clean-room project.
+- **[DataFlyerSCSI](https://github.com/lainejones/DataFlyerSCSI)**: the ATA/ATAPI code and the request layer. That driver was written with the
+  help of a disassembly of the original `ExpXDS.device`.
+- **[GVPSCSI](https://github.com/lainejones/GVPSCSI)**: the partition mounter, the ROM loader and the packer.
+
+How it works inside: [docs/inside.md](docs/inside.md).
 
 ## Licence
 
-GPL-3.0-only. The ATA/ATAPI code and the request layer come from
-[DataFlyerSCSI](https://github.com/lainejones/DataFlyerSCSI); the partition
-mounter, the ROM loader and the packer from
-[GVPSCSI](https://github.com/lainejones/GVPSCSI). No Commodore or Hyperion code is in it, and no ROM images.
+GPL-3.0-only, see [LICENSE](LICENSE). It contains no Commodore or Hyperion code and no ROM images.
