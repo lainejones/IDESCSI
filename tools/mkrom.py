@@ -60,6 +60,12 @@ def find(d, want):
     return hit[0][0], hit[0][1]
 
 
+def check_ide(d):
+    """the A3000's scsi.device is for its SCSI chip: with a driver for IDE in its place the machine has no disks"""
+    if any("A3000 bonus" in t[4] or t[4] == "scsi.device" and t[2] == 36 for t in tags(d)):
+        sys.exit("mkrom: this ROM is for the A3000, which has SCSI. IDESCSI is for IDE: it would lose its disks")
+
+
 def code_hunk(path):
     """the one CODE hunk of a linked file that must have no relocations"""
     d = open(path, "rb").read()
@@ -185,6 +191,7 @@ def smallblob(loader, driver, base, flags=1, pri=10):
 def small(a):
     want = a[5] if len(a) > 5 else "scsi.device"
     d = bytearray(open(a[1], "rb").read())
+    check_ide(d)
     o, end = find(d, want)
     blob, _ = smallblob(a[3], a[4], 0x1000000 - len(d) + o, d[o + 10] & 0x7F, d[o + 13])
     if len(blob) > end - o:
@@ -212,6 +219,7 @@ def replace(a):
     want = a[5] if len(a) > 5 else "scsi.device"
     d = bytearray(open(a[1], "rb").read())
     base = 0x1000000 - len(d)
+    check_ide(d)
     o, end = find(d, want)
     flags, pri = d[o + 10] & 0x7F, d[o + 13]          # as the old module's, without RTF_AUTOINIT
     code = code_hunk(a[3])
