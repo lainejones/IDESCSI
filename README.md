@@ -25,7 +25,7 @@ An open `scsi.device` for the Amiga's motherboard IDE port. It takes the place o
 | A600 | in an emulator only, 68000 and 68030 |
 | CD drives | read on a real A4000 (LG GCR-8520B, slave on its own port) |
 
-48.12 has run on all of these machines but the A600. A plain Kickstart ROM with IDESCSI put in has only been started in an emulator so far.
+48.12 has run on all of these machines but the A600. 48.13 in the sources is the same driver with one more build option (`GIVEBACK=1`, [inside.md](docs/inside.md)). A plain Kickstart ROM with IDESCSI put in has only been started in an emulator so far.
 
 Missing: starting from a CD, the second port of four-unit adapters.
 
@@ -81,7 +81,7 @@ else in the ROM moves, and the checksum is made right. If it does not fit there,
 | ROM | Build | Command | Room |
 |---|---|---|---|
 | A4000, 3.1 (40.68) | `make SMALL=1` | `python tools/mkrom.py small IN.rom OUT.rom out/small/small.hunk out/small/scsi.device` | 10,588 of 10,592 bytes |
-| A1200, 3.1 (40.68) | `make BOARD=GAYLE SMALL=1` | `python tools/mkrom.py small IN.rom OUT.rom out/gayle/small/small.hunk out/gayle/small/scsi.device` | 10,560 of 10,604 |
+| A1200, 3.1 (40.68) | `make BOARD=GAYLE SMALL=1` | `python tools/mkrom.py small IN.rom OUT.rom out/gayle/small/small.hunk out/gayle/small/scsi.device` | 10,564 of 10,604 |
 | A4000, 3.2.3 (47.115) | `make` | `python tools/mkrom.py replace IN.rom OUT.rom out/loader.hunk out/scsi.device` | 12,486 of 15,844 |
 | A1200, 3.2.3 (47.115) | `make BOARD=GAYLE` | `python tools/mkrom.py replace IN.rom OUT.rom out/gayle/loader.hunk out/gayle/scsi.device` | 12,443 of 15,752 |
 
@@ -113,7 +113,7 @@ OpenKick's Amiga ROM tool does this. Try the result in an emulator before you bu
 ROM's driver, until the power goes off. Every cold start takes one restart longer.
 
 1. Copy the `scsi.device` for your machine from the archive's `LoadModule` drawer to a drawer of its own, for example `SYS:IDESCSI/`.
-2. Try it once in a Shell: `LoadModule SYS:IDESCSI/scsi.device`. The Amiga restarts, and `Version scsi.device` says 48.12.
+2. Try it once in a Shell: `LoadModule SYS:IDESCSI/scsi.device`. The Amiga restarts, and `Version scsi.device` says 48.12 (48.13 if you built it yourself).
 3. To load it every time, put that line at the very beginning of `S:Startup-Sequence`.
 
 To get rid of it, take the line out and switch the Amiga off and on. If it does not start any more: switch it off, hold both mouse buttons while

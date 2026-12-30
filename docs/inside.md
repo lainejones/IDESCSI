@@ -70,3 +70,9 @@ change.
 
 - Reads take the data register by the long word, two word cycles of the 16-bit port in one instruction. Writes stay words: a long write to the
   Gayle port froze a real A1200.
+
+## 48.13
+
+- `SMALL=1 GIVEBACK=1`, started from a ROM: when neither unit has a drive, the driver ends its task and gives back everything it took, about 35 KB. CD32
+  games that start from the CD need every KB of an unexpanded machine. It takes
+  about 100 bytes more, too many for a plain 3.1 ROM, so it is an option; OpenKick uses it.

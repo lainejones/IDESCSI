@@ -67,6 +67,12 @@ under 3.1, on both machines. As in 3.1, the slave's partitions stay away when th
   A1200's own port, 2 MB on the A4000's: no difference. **It only reads, but can stop `ehide.device`**: on the TF1232 nothing came from the drive any
   more after it, until a restart.
 
+## 48.13
+
+- Built with `GIVEBACK=1`, in OpenKick's images: `flysuite` 0 FAIL and 1 MB copied there and back equal on an emulated A4000 (68040), A1200 and A600
+  (68000); the same three start with an empty port. Real A2000 (TF536) and CD32 (TF330): 16 MB written and read back right.
+- Built without it, in the plain 3.1 ROMs of the A4000 and A1200: the same tests in the emulator.
+
 ## Real machines
 
 48.12, blocks from 200000 on, three rounds each, within 5 %. 16 MB in pieces of 64 KB, 4 MB in pieces of 4 KB, 500 single blocks. The sums over

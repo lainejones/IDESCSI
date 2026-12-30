@@ -41,11 +41,11 @@ Init:
         moveq   #0,d0                   | no segment list: "from the ROM"
         sub.l   a0,a0
         jsr     0(a2,d5.l)
-| only this build asks for the machine and may refuse it
-#ifdef IDE_68000
+| only these builds may refuse the machine
+#if defined(IDE_68000) || defined(IDE_GIVEBACK)
         tst.l   d0
         bne.s   Done
-        move.l  a2,a1                   | no port in this machine: the memory back
+        move.l  a2,a1                   | no port or no drive: the memory back
         move.l  d2,d0
         jsr     _LVOFreeMem(a6)
         moveq   #0,d0

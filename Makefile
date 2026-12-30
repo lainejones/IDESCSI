@@ -4,6 +4,7 @@
 #   make TRACE=1        A4000, says what it does at boot on the debug serial port -> out/trace/
 #   make BOARD=GAYLE    A600/A1200   (port at $DA2000, or a TF1230/TF1232's at $DA4000 if a drive answers there) -> out/gayle/
 #   ... SMALL=1         the same without statistics and the tools' commands, for a 3.1 ROM -> .../small/
+#   ... GIVEBACK=1      with SMALL=1, about 100 bytes more: ends itself and gives back its memory (35 KB) when no drive is there -> .../giveback/
 #   ... CPU=68000       the same for every processor from the 68000 on -> .../68000/
 #   ... NOWRITE=1       the same, every write dropped -> out/nowrite/
 CC      = m68k-amigaos-gcc
@@ -29,13 +30,18 @@ endif
 ifdef SMALL
 OUT    := $(OUT)/small
 CFLAGS += -DIDE_SMALL
+ifdef GIVEBACK
+OUT    := $(OUT)/giveback
+CFLAGS += -DIDE_GIVEBACK
+LOADERF += -DIDE_GIVEBACK
+endif
 endif
 # CPU=68000: for an A600 as it was built. Runs on all of them, a little slower than the usual one
 ifeq ($(CPU),68000)
 OUT    := $(OUT)/68000
 CFLAGS += -DIDE_68000 -fno-ivopts -fno-auto-inc-dec
 DEVCPU  = -m68000
-LOADERF = -DIDE_68000
+LOADERF += -DIDE_68000
 MULDIV  = dev/muldiv.S
 else
 DEVCPU  = -m68060

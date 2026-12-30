@@ -803,6 +803,12 @@ out:
     dev->dd_Library.lib_OpenCnt--;
 }
 
+static void dev_free(struct Device *dev)
+{
+    FreeMem((UBYTE *)dev - dev->dd_Library.lib_NegSize,
+            dev->dd_Library.lib_NegSize + dev->dd_Library.lib_PosSize);
+}
+
 static BPTR do_expunge(struct Device *dev)
 {
     BPTR seg;
@@ -811,8 +817,7 @@ static BPTR do_expunge(struct Device *dev)
     stop_task();
     seg = seglist;
     Remove(&dev->dd_Library.lib_Node);
-    FreeMem((UBYTE *)dev - dev->dd_Library.lib_NegSize,
-            dev->dd_Library.lib_NegSize + dev->dd_Library.lib_PosSize);
+    dev_free(dev);
     return seg;
 }
 
@@ -955,6 +960,9 @@ static const char alias_name[] = "atapi.device";
 struct Device *dev_init(REG(d0, BPTR seg))
 {
     struct Device *dev;
+#ifdef IDE_GIVEBACK
+    struct Device *alias = NULL;
+#endif
     SysBase = *(struct ExecBase **)4;
 #ifdef IDE_68000
     if (!seg && ide_none()) return NULL;        /* the loader frees us: 35 KB count in an A500 */
@@ -976,7 +984,7 @@ struct Device *dev_init(REG(d0, BPTR seg))
     dev->dd_Library.lib_Node.ln_Name = (char *)is_devname;
     dev->dd_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
     dev->dd_Library.lib_Version = 48;
-    dev->dd_Library.lib_Revision = 12;
+    dev->dd_Library.lib_Revision = 13;
     dev->dd_Library.lib_IdString = (APTR)is_idstring;
     isdev = dev;
     AddDevice(dev);
@@ -991,13 +999,36 @@ struct Device *dev_init(REG(d0, BPTR seg))
             al->dd_Library.lib_Node.ln_Name = (char *)alias_name;
             al->dd_Library.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
             al->dd_Library.lib_Version = 48;
-            al->dd_Library.lib_Revision = 12;
+            al->dd_Library.lib_Revision = 13;
             al->dd_Library.lib_IdString = (APTR)is_idstring;
             AddDevice(al);
+#ifdef IDE_GIVEBACK
+            alias = al;
+#endif
         }
         TRACE("alias added", al);
         rom_mount();
         TRACE("init done, step", bootinfo.step);
+#ifdef IDE_GIVEBACK
+        /* No drive at the port: nothing here could ever do anything, so the loader gets NULL and frees us. A CD32 has
+         * 2 MB in all, and there are games that need the 35 KB. Not with the left mouse button held: not looked yet */
+        if (cmdport && !ide_unit[0].present && !ide_unit[1].present) {
+            int busy;
+            Forbid();
+            busy = dev->dd_Library.lib_OpenCnt || (alias && alias->dd_Library.lib_OpenCnt);
+            if (!busy) {
+                Remove(&dev->dd_Library.lib_Node);
+                if (alias) Remove(&alias->dd_Library.lib_Node);
+            }
+            Permit();
+            if (!busy) {
+                stop_task();
+                dev_free(dev);
+                if (alias) dev_free(alias);
+                return NULL;
+            }
+        }
+#endif
     }
     return dev;
 }
