@@ -45,7 +45,18 @@ Missing: starting from a CD, the second port of four-unit adapters.
 - On the A1200's own port writing is 2.0 and 1.6 MB/s with either driver.
 - Both drivers ran under 3.2.3, but for the CD32: there IDESCSI ran under a 3.1 system (OpenKick), so a part of the difference may come from
   there.
-- IDESCSI leaves other programs little or nothing of the processor while it reads.
+- While a drive is being read, other programs get little or nothing of the processor. That is so with the original drivers too, and
+  IDESCSI is done sooner:
+
+| Reading 8 MB in pieces of 64 KB, another program busy | Other driver: time | Processor left | IDESCSI: time | Processor left |
+|---|---|---|---|---|
+| CD32, TF330 | 2.8 s | 0 % | **1.0 s** | 0 % |
+| A1200, TF1232 | 3.1 s | 0 % | **1.0 s** | 0 % |
+| A2000, TF536 | 4.0 s | 37 to 42 % | **1.2 s** | 0 % |
+| A4000, its own port | 3.4 s | 0 % | **3.1 s** | 0 % |
+
+In pieces of 4 KB the original drivers leave 6 to 11 %, on the A2000 82 to 86 %, but there they get only 0.4 MB/s then; IDESCSI leaves 0 %.
+The processor itself fetches the data from an IDE port, there is no DMA.
 
 Amigas with a SCSI controller need another driver. IDESCSI is not for these:
 
